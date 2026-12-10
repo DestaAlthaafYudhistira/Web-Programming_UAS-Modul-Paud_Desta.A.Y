@@ -1,0 +1,131 @@
+/* ============================================================
+   SI-PAUD Lily - penyesuaian tampilan di atas Bootstrap 5
+   ============================================================ */
+
+:root {
+  --sipaud-brand: #0f766e;
+  --sipaud-brand-dark: #0b5951;
+  --sipaud-soft: #e7f4f1;
+}
+
+body {
+  background: #f4f7f9;
+  font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* ---------- Navbar ---------- */
+.navbar-app {
+  background: linear-gradient(120deg, #0b3f3b, #0f766e 60%, #12967f);
+}
+.navbar-app .navbar-brand {
+  color: #fff;
+  cursor: pointer;
+  letter-spacing: .2px;
+}
+.brand-sub {
+  font-size: .72rem;
+  opacity: .8;
+  margin-left: 6px;
+  letter-spacing: 1.5px;
+}
+.navbar-app .nav-link {
+  color: rgba(255, 255, 255, .82);
+  border-radius: .55rem;
+  padding-inline: .85rem;
+}
+.navbar-app .nav-link:hover { color: #fff; }
+.navbar-app .nav-link.active {
+  color: #fff;
+  background: rgba(255, 255, 255, .16);
+}
+.navbar-app .navbar-text { color: rgba(255, 255, 255, .8); }
+
+/* ---------- Kartu ---------- */
+.card {
+  border: 0;
+  border-radius: .85rem;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, .06), 0 4px 14px rgba(15, 23, 42, .05);
+}
+.card-header {
+  background: #fff;
+  border-bottom: 1px solid #eef2f4;
+  border-top-left-radius: .85rem !important;
+  border-top-right-radius: .85rem !important;
+}
+.link-card { transition: box-shadow .15s ease; }
+.link-card:hover { box-shadow: 0 6px 24px rgba(15, 23, 42, .12); }
+
+/* ---------- Warna merek ---------- */
+.btn-primary {
+  --bs-btn-bg: var(--sipaud-brand);
+  --bs-btn-border-color: var(--sipaud-brand);
+  --bs-btn-hover-bg: var(--sipaud-brand-dark);
+  --bs-btn-hover-border-color: var(--sipaud-brand-dark);
+  --bs-btn-active-bg: #0a4a43;
+  --bs-btn-active-border-color: #0a4a43;
+  --bs-btn-disabled-bg: #7cb3ad;
+  --bs-btn-disabled-border-color: #7cb3ad;
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--sipaud-brand);
+  --bs-btn-border-color: var(--sipaud-brand);
+  --bs-btn-hover-bg: var(--sipaud-brand);
+  --bs-btn-hover-border-color: var(--sipaud-brand);
+  --bs-btn-active-bg: var(--sipaud-brand);
+  --bs-btn-active-border-color: var(--sipaud-brand);
+  --bs-btn-disabled-color: #7cb3ad;
+  --bs-btn-disabled-border-color: #7cb3ad;
+}
+.btn-outline-primary:hover { color: #fff; }
+.text-brand { color: var(--sipaud-brand) !important; }
+.bg-brand { background-color: var(--sipaud-brand) !important; }
+.bg-brand-soft { background-color: var(--sipaud-soft) !important; }
+
+/* ---------- Dashboard ---------- */
+.stat-value { font-size: 1.9rem; font-weight: 800; line-height: 1.1; }
+
+/* ---------- Slot hari RPPH ---------- */
+.day-slot {
+  display: flex;
+  flex-direction: column;
+  gap: .45rem;
+  padding: .85rem;
+  border-radius: .7rem;
+  border: 1px dashed #cfd9dd;
+  background: #fbfdfe;
+  min-height: 82px;
+}
+.day-slot .day-label {
+  font-size: .78rem;
+  text-transform: uppercase;
+  letter-spacing: .4px;
+  color: #5b6b6e;
+  font-weight: 700;
+}
+
+/* ---------- Foto ---------- */
+.photo-thumb {
+  width: 74px;
+  height: 74px;
+  object-fit: cover;
+  border-radius: .6rem;
+  border: 1px solid #e3e9ec;
+}
+.photo-thumb-sm {
+  width: 54px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: .5rem;
+  border: 1px solid #e3e9ec;
+}
+.photo-wrap { position: relative; display: inline-block; }
+.photo-remove { position: absolute; top: -8px; right: -8px; }
+.anekdot-photo { cursor: zoom-in; }
+
+/* ---------- Tabel ---------- */
+.table-sm td, .table-sm th { vertical-align: middle; }
+
+/* ---------- Umum ---------- */
+.page-title { letter-spacing: -.2px; }
+.w-min-0 { min-width: 0; }
+.cursor-pointer { cursor: pointer; }
