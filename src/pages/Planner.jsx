@@ -384,7 +384,7 @@ export default function Planner() {
                   />
                 </Form.Group>
               </Col>
-              <Col xs={12} className="d-flex justify-content-end">
+              <Col xs={12} className="d-flex justify-content-center">
                 <Button type="submit" size="sm" variant="primary" disabled={semBusy}>
                   {semBusy ? 'Menyimpan...' : 'Tambah Semester'}
                 </Button>

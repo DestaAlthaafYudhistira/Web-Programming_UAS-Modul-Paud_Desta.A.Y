@@ -29,6 +29,7 @@ export default function Classes() {
   const [classes, setClasses] = useState([]);
   const [students, setStudents] = useState([]);
   const [topics, setTopics] = useState([]);
+  const [profiles, setProfiles] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [showClassModal, setShowClassModal] = useState(false);
@@ -48,14 +49,16 @@ export default function Classes() {
   async function load() {
     setLoading(true);
     try {
-      const [cl, st, tp] = await Promise.all([
+      const [cl, st, tp, pr] = await Promise.all([
         list('classes'),
         list('students'),
         list('topics'),
+        list('profiles'),
       ]);
       setClasses(cl);
       setStudents(st);
       setTopics(tp);
+      setProfiles(pr);
     } catch (err) {
       toast('danger', `Gagal memuat data: ${err.message || err}`);
     } finally {
@@ -187,6 +190,9 @@ export default function Classes() {
         {classes.map((c) => {
           const classStudents = students.filter((s) => s.class_id === c.id);
           const classTopics = topics.filter((t) => t.class_id === c.id);
+          const classTeachers = profiles.filter(
+            (profile) => profile.role === 'guru' && profile.class_id === c.id,
+          );
           const activeTopics = classTopics.filter(
             (t) => t.start_date <= today && today <= t.end_date,
           );
@@ -209,14 +215,6 @@ export default function Classes() {
                   </div>
 
                   <div className="d-flex flex-wrap gap-2 mb-3">
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      onClick={() => navigate(`/topik?class_id=${c.id}`)}
-                    >
-                      <i className="bi bi-journal-bookmark me-1" aria-hidden="true" />
-                      Lihat Topik / RPPM / RPPH Kelas Ini
-                    </Button>
                     <Button size="sm" variant="outline-secondary" onClick={() => openEditClass(c)}>
                       Ubah Kelas
                     </Button>
@@ -238,6 +236,83 @@ export default function Classes() {
 
                   <Accordion flush>
                     <Accordion.Item eventKey="0">
+                      <Accordion.Header>
+                        Detail kelas, guru & topik ({activeTopics.length} berjalan)
+                      </Accordion.Header>
+                      <Accordion.Body className="px-0">
+                        <Row className="g-2 small mb-3">
+                          <Col sm={6}>
+                            <span className="text-muted">Nama kelas</span>
+                            <div className="fw-semibold">{c.name}</div>
+                          </Col>
+                          <Col sm={6}>
+                            <span className="text-muted">Rentang usia</span>
+                            <div className="fw-semibold">{c.age_group || '-'}</div>
+                          </Col>
+                          <Col xs={12}>
+                            <span className="text-muted">Keterangan</span>
+                            <div>{c.description || '-'}</div>
+                          </Col>
+                        </Row>
+
+                        <div className="small text-muted mb-1">Guru pengampu</div>
+                        {classTeachers.length ? (
+                          <div className="d-flex flex-wrap gap-2 mb-3">
+                            {classTeachers.map((teacher) => (
+                              <Badge
+                                key={teacher.id}
+                                bg={teacher.is_active === false ? 'secondary' : 'info'}
+                                text="dark"
+                              >
+                                <i className="bi bi-person-badge me-1" aria-hidden="true" />
+                                {teacher.full_name}
+                                {teacher.is_active === false ? ' (nonaktif)' : ''}
+                              </Badge>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="small mb-3">Belum ada guru yang ditugaskan.</div>
+                        )}
+
+                        <div className="small text-muted mb-1">Topik pembelajaran</div>
+                        {classTopics.length ? (
+                          <div className="d-grid gap-2">
+                            {classTopics.map((topic) => {
+                              const isActive = topic.start_date <= today && today <= topic.end_date;
+                              const isUpcoming = today < topic.start_date;
+                              return (
+                                <div
+                                  key={topic.id}
+                                  className="border rounded-3 p-2 d-flex flex-wrap justify-content-between align-items-center gap-2"
+                                >
+                                  <div className="w-min-0">
+                                    <div className="fw-semibold small">{topic.title}</div>
+                                    <div className="text-muted small">
+                                      {fmtShort(topic.start_date)} - {fmtShort(topic.end_date)}
+                                    </div>
+                                  </div>
+                                  <div className="d-flex align-items-center gap-2">
+                                    <Badge bg={isActive ? 'success' : isUpcoming ? 'info' : 'secondary'}>
+                                      {isActive ? 'Berjalan' : isUpcoming ? 'Akan datang' : 'Selesai'}
+                                    </Badge>
+                                    <Button
+                                      size="sm"
+                                      variant="outline-primary"
+                                      onClick={() => navigate(`/topik/${topic.id}`)}
+                                    >
+                                      Detail RPPM/RPPH
+                                    </Button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <div className="small text-muted">Belum ada topik di kelas ini.</div>
+                        )}
+                      </Accordion.Body>
+                    </Accordion.Item>
+                    <Accordion.Item eventKey="1">
                       <Accordion.Header>
                         Daftar siswa ({classStudents.length})
                       </Accordion.Header>
