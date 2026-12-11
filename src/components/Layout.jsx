@@ -6,7 +6,7 @@ import NavDropdown from 'react-bootstrap/NavDropdown';
 import Container from 'react-bootstrap/Container';
 import Badge from 'react-bootstrap/Badge';
 import { useAuth } from '../context/AuthContext';
-import { DEMO_MODE, SCHOOL_NAME } from '../api/config';
+import { SCHOOL_NAME } from '../api/config';
 
 /**
  * Navbar RINGKAS — menu dikelompokkan dalam dropdown agar tidak
@@ -109,13 +109,8 @@ export default function Layout() {
       >
         <Container fluid="xl">
           <Navbar.Brand className="fw-bold d-flex align-items-center gap-2" onClick={() => go('/')}>
-          <img src="/iconDashboard.png" alt="" width="40" height="40" />
+            <i className="bi bi-brightness-alt-high-fill" aria-hidden="true" />
             <span>{SCHOOL_NAME}</span>
-            {DEMO_MODE && (
-              <Badge pill bg="warning" text="dark" className="d-none d-xl-inline-flex">
-                Mode Demo
-              </Badge>
-            )}
           </Navbar.Brand>
           <Navbar.Toggle aria-controls="main-nav" />
           <Navbar.Collapse id="main-nav">
@@ -178,7 +173,6 @@ export default function Layout() {
 
       <footer className="py-3 text-center text-muted small border-top bg-white">
         SI-PAUD {SCHOOL_NAME} - dibangun dengan React + Vite, Bootstrap, dan Supabase
-        {DEMO_MODE && <span> - data demo tersimpan di browser ini</span>}
       </footer>
     </div>
   );

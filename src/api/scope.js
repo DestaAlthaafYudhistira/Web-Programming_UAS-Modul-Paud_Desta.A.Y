@@ -13,9 +13,8 @@
  * yang boleh ia tulis adalah Perencanaan (topik per bulan + semester),
  * kelas, siswa, dan data guru.
  *
- * Pada mode Supabase, Row Level Security (supabase_migration_otp.sql)
- * menegakkan aturan yang sama di sisi server; lapisan ini menjadi
- * lapisan kedua agar mode demo pun berperilaku identik.
+ * Row Level Security (supabase_migration_otp.sql) menegakkan aturan yang
+ * sama di sisi server; lapisan ini menjadi pertahanan kedua di sisi klien.
  */
 
 let currentProfile = null; // profil yang sedang masuk

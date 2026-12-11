@@ -10,16 +10,14 @@ import Row from 'react-bootstrap/Row';
 import Spinner from 'react-bootstrap/Spinner';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { DEMO_MODE, SCHOOL_NAME } from '../api/config';
-import { demoAccounts } from '../api/demo';
+import { SCHOOL_NAME } from '../api/config';
 
 const RESEND_SECONDS = 60;
 
 /**
  * Halaman login OTP email (dua langkah, tanpa kata sandi):
- *  1) Masukkan email terdaftar -> sistem mengirim kode OTP 6 digit.
+ *  1) Masukkan email terdaftar -> Supabase mengirim kode OTP 6 digit ke email.
  *  2) Masukkan kode -> masuk aplikasi.
- * Mode demo menampilkan kode di layar (tidak ada email asli).
  */
 export default function Login() {
   const { requestOtp, verifyOtp } = useAuth();
@@ -44,16 +42,12 @@ export default function Login() {
     setInfo('');
     setBusy(true);
     try {
-      const res = await requestOtp(targetEmail);
+      await requestOtp(targetEmail);
       setEmail(targetEmail);
       setCode('');
       setStep('otp');
       setCooldown(RESEND_SECONDS);
-      setInfo(
-        res.demoCode
-          ? `Mode demo: kode OTP untuk ${targetEmail} adalah ${res.demoCode}. Saat tersambung ke Supabase, kode dikirim ke email asli.`
-          : `Kode OTP dikirim ke ${targetEmail}. Periksa kotak masuk dan folder spam Anda.`,
-      );
+      setInfo(`Kode OTP dikirim ke ${targetEmail}. Periksa kotak masuk dan folder spam Anda.`);
     } catch (err) {
       setError(err.message || 'Gagal mengirim kode OTP.');
     } finally {
@@ -100,26 +94,6 @@ export default function Login() {
                     SI-PAUD - Topik/Modul, RPPM, RPPH & Catatan Anekdot
                   </div>
                 </div>
-
-                {DEMO_MODE && (
-                  <Alert variant="warning" className="small">
-                    <strong>Mode demo aktif.</strong> Login memakai kode OTP;
-                    kode ditampilkan di layar. Data tersimpan di browser ini.
-                    <div className="mt-2 d-grid gap-2">
-                      {demoAccounts().map((acc) => (
-                        <Button
-                          key={acc.email}
-                          size="sm"
-                          variant="outline-primary"
-                          disabled={busy}
-                          onClick={() => askCode(acc.email)}
-                        >
-                          {acc.label}
-                        </Button>
-                      ))}
-                    </div>
-                  </Alert>
-                )}
 
                 {error && (
                   <Alert variant="danger" className="small" dismissible onClose={() => setError('')}>

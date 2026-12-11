@@ -1,15 +1,14 @@
 /** Kompresi gambar di sisi klien sebelum disimpan/diunggah. */
 import imageCompression from 'browser-image-compression';
-import { DEMO_MODE } from '../api/config';
 
 /**
- * Mengompresi File gambar menjadi dataURL JPEG.
- * Mode demo memakai target lebih kecil agar hemat kuota localStorage.
+ * Mengompresi File gambar menjadi dataURL JPEG agar hemat kuota
+ * penyimpanan Supabase dan unggahan tetap cepat.
  */
 export async function compressToDataUrl(file) {
   const options = {
-    maxSizeMB: DEMO_MODE ? 0.12 : 0.3,
-    maxWidthOrHeight: DEMO_MODE ? 800 : 1280,
+    maxSizeMB: 0.3,
+    maxWidthOrHeight: 1280,
     useWebWorker: true,
     fileType: 'image/jpeg',
     initialQuality: 0.8,

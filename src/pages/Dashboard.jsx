@@ -7,7 +7,7 @@ import Col from 'react-bootstrap/Col';
 import Row from 'react-bootstrap/Row';
 import { Link, useLocation } from 'react-router-dom';
 import { list } from '../api/db';
-import { DEMO_MODE, SCHOOL_NAME } from '../api/config';
+import { SCHOOL_NAME } from '../api/config';
 import { useAuth } from '../context/AuthContext';
 import { EmptyState, Loading, PageHeader } from '../components/ui';
 import {
@@ -102,13 +102,6 @@ export default function Dashboard() {
           Berhasil masuk sebagai <strong>{location.state.welcome}</strong>.
         </Alert>
       )}
-      {DEMO_MODE && (
-        <Alert variant="warning" className="small">
-          Mode demo: data contoh (Pos PAUD Lily) tersimpan di browser ini. Isi file .env untuk
-          menghubungkan Supabase Anda.
-        </Alert>
-      )}
-
       <Row className="g-3 mb-4">
         {stats.map((s) => (
           <Col xs={6} lg={3} key={s.label}>

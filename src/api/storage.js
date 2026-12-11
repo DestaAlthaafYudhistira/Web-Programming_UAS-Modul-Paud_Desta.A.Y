@@ -1,13 +1,12 @@
 /**
  * Unggah foto ke Supabase Storage (bucket "anekdot").
- * Mode demo: dataURL hasil kompresi disimpan langsung di localStorage.
+ * Hasil kompresi (dataURL) diubah menjadi blob lalu dikirim ke Storage;
+ * yang disimpan di database adalah URL publik foto tersebut.
  */
-import { SUPABASE_URL, SUPABASE_ANON_KEY, DEMO_MODE } from './config';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config';
 import { bearerToken } from './rest';
 
 export async function uploadPhoto(dataUrl) {
-  if (DEMO_MODE) return dataUrl;
-
   const match = /^data:image\/(\w+)/.exec(dataUrl || '');
   const ext = match ? (match[1] === 'jpeg' ? 'jpg' : match[1]) : 'jpg';
   const blob = await (await fetch(dataUrl)).blob();

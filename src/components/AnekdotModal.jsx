@@ -80,7 +80,7 @@ export default function AnekdotModal({
     if (invalid) return;
     setBusy(true);
     try {
-      // Unggah foto baru (mode Supabase) / simpan dataURL (mode demo).
+      // Unggah foto baru ke Supabase Storage; foto lama dipakai URL-nya.
       const storedPhotos = [];
       for (const item of photos) {
         if (item.isNew) {

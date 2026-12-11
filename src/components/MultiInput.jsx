@@ -12,8 +12,8 @@ import InputGroup from 'react-bootstrap/InputGroup';
  *  - tombol "+ Tambah ..." di bawah daftar menambah satu kolom baru,
  *  - tombol silang di kanan tiap kolom menghapus baris tersebut.
  *
- * Nilai berupa ARRAY string sehingga format penyimpanan (demo browser dan
- * Supabase) tidak berubah sama sekali.
+ * Nilai berupa ARRAY string sehingga format penyimpanan di Supabase
+ * tidak berubah sama sekali.
  *
  * Props:
  *  - label      : judul isian (wajib)
