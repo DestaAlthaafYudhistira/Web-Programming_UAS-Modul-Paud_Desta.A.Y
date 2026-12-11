@@ -13,14 +13,14 @@ import { SCHOOL_NAME } from '../api/config';
  * melebar sampai keluar layar (layout sebelumnya 7 item sekaligus):
  *
  *   Kepala Sekolah: [Dashboard] [Pembelajaran v] [Data Sekolah v] [Laporan PDF]
- *   Guru          : [Dashboard] [Pembelajaran v] [Laporan PDF]
+ *   Guru          : [Dashboard] [Pembelajaran v] [Data Sekolah v] [Laporan PDF]
  *
  * Grup "Pembelajaran" : Perencanaan (khusus kepsek — satu-satunya yang bisa
  *                       dibuat/ubah kepsek), Topik & Modul, Catatan Anekdot.
  *                       Untuk kepsek, Topik & Catatan Anekdot hanya-lihat
  *                       (detail), tanpa tombol tambah/ubah.
- * Grup "Data Sekolah" : Kelas & Siswa, Data Guru (seluruh grup khusus kepsek;
- *                       otomatis hilang bagi guru sehingga menu guru pun ringkas).
+ * Grup "Data Sekolah" : Kelas & Siswa (guru hanya melihat kelasnya sendiri),
+ *                       Data Guru (khusus kepsek).
  * Item bertanda kepsek:true hanya tampil untuk Kepala Sekolah.
  */
 const NAV_ITEMS = [
@@ -37,10 +37,9 @@ const NAV_ITEMS = [
   {
     label: 'Data Sekolah',
     icon: 'bi-people',
-    kepsek: true,
     items: [
-      { to: '/kelas', label: 'Kelas & Siswa', icon: 'bi-people' },
-      { to: '/guru', label: 'Data Guru', icon: 'bi-person-badge' },
+      { to: '/kelas', guruTo: '/kelas-saya', label: 'Kelas & Siswa', icon: 'bi-people' },
+      { to: '/guru', label: 'Data Guru', icon: 'bi-person-badge', kepsek: true },
     ],
   },
   { to: '/laporan', label: 'Laporan PDF', icon: 'bi-file-earmark-pdf' },
@@ -54,7 +53,8 @@ function NavGroup({ group, isKepsek, pathname, onGo }) {
   const visible = group.items.filter((s) => !s.kepsek || isKepsek);
   if (!visible.length) return null;
 
-  const groupActive = visible.some((s) => pathIsActive(s.to, pathname, s.end));
+  const itemPath = (item) => (!isKepsek && item.guruTo ? item.guruTo : item.to);
+  const groupActive = visible.some((s) => pathIsActive(itemPath(s), pathname, s.end));
 
   return (
     <NavDropdown
@@ -70,8 +70,8 @@ function NavGroup({ group, isKepsek, pathname, onGo }) {
       {visible.map((s) => (
         <NavDropdown.Item
           key={s.to}
-          active={pathIsActive(s.to, pathname, s.end)}
-          onClick={() => onGo(s.to)}
+          active={pathIsActive(itemPath(s), pathname, s.end)}
+          onClick={() => onGo(itemPath(s))}
         >
           <i className={`bi ${s.icon} me-2`} aria-hidden="true" />
           {s.label}

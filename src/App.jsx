@@ -16,6 +16,7 @@ import Anekdots from './pages/Anekdots';
 import Reports from './pages/Reports';
 import Planner from './pages/Planner';
 import Classes from './pages/Classes';
+import MyClass from './pages/MyClass';
 import Teachers from './pages/Teachers';
 
 /**
@@ -81,6 +82,7 @@ export default function App() {
                 <Route path="perencanaan" element={<RoleGate role="kepsek"><Planner /></RoleGate>} />
                 <Route path="kelas" element={<RoleGate role="kepsek"><Classes /></RoleGate>} />
                 <Route path="kelas/:id" element={<RoleGate role="kepsek"><Classes /></RoleGate>} />
+                <Route path="kelas-saya" element={<RoleGate role="guru"><MyClass /></RoleGate>} />
                 <Route path="guru" element={<RoleGate role="kepsek"><Teachers /></RoleGate>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
