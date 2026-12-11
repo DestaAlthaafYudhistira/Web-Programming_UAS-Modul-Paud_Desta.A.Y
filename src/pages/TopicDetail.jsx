@@ -233,6 +233,27 @@ export default function TopicDetail() {
         )}
       </PageHeader>
 
+      <div className="topic-detail-actions" aria-label="Navigasi detail topik">
+        <Button
+          size="sm"
+          variant="light"
+          className="shadow-sm"
+          onClick={() => navigate('/topik')}
+        >
+          <i className="bi bi-arrow-left me-1" aria-hidden="true" />
+          Kembali ke Topik
+        </Button>
+        <Button
+          size="sm"
+          variant="primary"
+          className="shadow-sm"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <i className="bi bi-arrow-up me-1" aria-hidden="true" />
+          Ke atas
+        </Button>
+      </div>
+
       <Row className="g-3">
         <Col lg={4} xl={3}>
           <Card className="h-100">

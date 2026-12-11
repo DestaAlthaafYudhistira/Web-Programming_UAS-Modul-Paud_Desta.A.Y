@@ -34,6 +34,7 @@ export default function TopicFormModal({
   classes = [],
   semesters = [],
   defaults = {},
+  hideDateFields = false,
 }) {
   const toast = useToast();
   const [form, setForm] = useState(emptyForm);
@@ -67,8 +68,12 @@ export default function TopicFormModal({
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
 
   const duration = form.start_date && form.end_date ? diffDays(form.start_date, form.end_date) : 0;
-  const tooShort = form.start_date && form.end_date && duration < MIN_DAYS;
-  const invalid = !form.title.trim() || !form.class_id || !form.semester_id || !form.start_date || !form.end_date || tooShort;
+  const tooShort = !hideDateFields && form.start_date && form.end_date && duration < MIN_DAYS;
+  const invalid =
+    !form.title.trim() ||
+    !form.class_id ||
+    !form.semester_id ||
+    (!hideDateFields && (!form.start_date || !form.end_date || tooShort));
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -146,37 +151,48 @@ export default function TopicFormModal({
                 </Form.Select>
               </Form.Group>
             </Col>
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Tanggal mulai</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={form.start_date}
-                  onChange={(e) => set('start_date', e.target.value)}
-                  required
-                />
-              </Form.Group>
-            </Col>
-            <Col md={6}>
-              <Form.Group>
-                <Form.Label>Tanggal selesai</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={form.end_date}
-                  onChange={(e) => set('end_date', e.target.value)}
-                  isInvalid={tooShort}
-                  required
-                />
-                <Form.Control.Feedback type="invalid">
-                  Durasi topik minimal 1 bulan (28 hari).
-                </Form.Control.Feedback>
-                <Form.Text className={tooShort ? 'text-danger' : 'text-muted'}>
-                  {form.start_date && form.end_date
-                    ? `Durasi: ${duration} hari - minimal 1 bulan (28 hari)`
-                    : 'Topik berjalan minimal 1 bulan atau lebih'}
-                </Form.Text>
-              </Form.Group>
-            </Col>
+            {hideDateFields ? (
+              <Col xs={12}>
+                <div className="small text-muted">
+                  <i className="bi bi-info-circle me-1" aria-hidden="true" />
+                  Tanggal topik mengikuti bulan yang dipilih dan rentang semester.
+                </div>
+              </Col>
+            ) : (
+              <>
+                <Col md={6}>
+                  <Form.Group>
+                    <Form.Label>Tanggal mulai</Form.Label>
+                    <Form.Control
+                      type="date"
+                      value={form.start_date}
+                      onChange={(e) => set('start_date', e.target.value)}
+                      required
+                    />
+                  </Form.Group>
+                </Col>
+                <Col md={6}>
+                  <Form.Group>
+                    <Form.Label>Tanggal selesai</Form.Label>
+                    <Form.Control
+                      type="date"
+                      value={form.end_date}
+                      onChange={(e) => set('end_date', e.target.value)}
+                      isInvalid={tooShort}
+                      required
+                    />
+                    <Form.Control.Feedback type="invalid">
+                      Durasi topik minimal 1 bulan (28 hari).
+                    </Form.Control.Feedback>
+                    <Form.Text className={tooShort ? 'text-danger' : 'text-muted'}>
+                      {form.start_date && form.end_date
+                        ? `Durasi: ${duration} hari - minimal 1 bulan (28 hari)`
+                        : 'Topik berjalan minimal 1 bulan atau lebih'}
+                    </Form.Text>
+                  </Form.Group>
+                </Col>
+              </>
+            )}
             <Col md={12}>
               <MultiInput
                 label="Sub-topik"
@@ -203,7 +219,7 @@ export default function TopicFormModal({
         </Modal.Body>
         <Modal.Footer>
           <div className="small text-muted me-auto d-none d-md-block">
-            {form.start_date && form.end_date && !tooShort && (
+            {!hideDateFields && form.start_date && form.end_date && !tooShort && (
               <span>
                 <i className="bi bi-check-circle text-success" aria-hidden="true" />{' '}
                 {fmtShort(form.start_date)} s.d. {fmtShort(form.end_date)}

@@ -14,7 +14,7 @@ import { ConfirmModal, Loading, PageHeader } from '../components/ui';
 import TopicFormModal from '../components/TopicFormModal';
 import { exportPlannerReport } from '../utils/pdf';
 import { SCHOOL_NAME } from '../api/config';
-import { activeSemesterOf, addDays, fmtShort, monthsBetween, semesterLabel } from '../utils/dates';
+import { activeSemesterOf, fmtShort, monthsBetween, semesterLabel } from '../utils/dates';
 
 /**
  * Perencanaan Semester (Kepala Sekolah):
@@ -80,14 +80,14 @@ export default function Planner() {
 
   const overlap = (topic, month) => topic.start_date <= month.end && topic.end_date >= month.start;
 
-  /** Tambah topik pada bulan tertentu: default 1 bulan penuh dari awal bulan. */
+  /** Rentang topik mengikuti bulan yang dipilih, dibatasi oleh rentang semester. */
   function addForMonth(month) {
     setEditing(null);
     setFormDefaults({
       classId: fClass,
       semesterId: fSem,
-      start: month.start,
-      end: addDays(month.start, 34),
+      start: month.start < semester.start_date ? semester.start_date : month.start,
+      end: month.end > semester.end_date ? semester.end_date : month.end,
     });
     setShowTopicForm(true);
   }
@@ -287,6 +287,7 @@ export default function Planner() {
         classes={classes}
         semesters={semesters}
         defaults={formDefaults}
+        hideDateFields
       />
 
       <Modal show={showSemModal} onHide={() => setShowSemModal(false)} centered>
@@ -346,7 +347,7 @@ export default function Planner() {
                   />
                 </Form.Group>
               </Col>
-              <Col md={3}>
+              <Col md={7}>
                 <Form.Group>
                   <Form.Label className="small">Semester</Form.Label>
                   <Form.Select
@@ -359,29 +360,31 @@ export default function Planner() {
                   </Form.Select>
                 </Form.Group>
               </Col>
-              <Col md={4}>
+              <Col md={6}>
                 <Form.Group>
-                  <Form.Label className="small">Mulai</Form.Label>
+                  <Form.Label className="small">Tanggal mulai</Form.Label>
                   <Form.Control
                     size="sm"
                     type="date"
+                    required
                     value={semForm.start_date}
                     onChange={(e) => setSemForm((f) => ({ ...f, start_date: e.target.value }))}
                   />
                 </Form.Group>
               </Col>
-              <Col md={5}>
+              <Col md={6}>
                 <Form.Group>
-                  <Form.Label className="small">Selesai</Form.Label>
+                  <Form.Label className="small">Tanggal akhir</Form.Label>
                   <Form.Control
                     size="sm"
                     type="date"
+                    required
                     value={semForm.end_date}
                     onChange={(e) => setSemForm((f) => ({ ...f, end_date: e.target.value }))}
                   />
                 </Form.Group>
               </Col>
-              <Col md={7} className="d-flex align-items-end">
+              <Col xs={12} className="d-flex justify-content-end">
                 <Button type="submit" size="sm" variant="primary" disabled={semBusy}>
                   {semBusy ? 'Menyimpan...' : 'Tambah Semester'}
                 </Button>
