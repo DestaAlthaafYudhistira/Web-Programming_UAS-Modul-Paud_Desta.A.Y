@@ -10,6 +10,7 @@ import Row from 'react-bootstrap/Row';
 import Table from 'react-bootstrap/Table';
 import { list } from '../api/db';
 import { deleteTeacher, listTeachers, saveTeacher, setTeacherActive } from '../api/teachers';
+import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { ConfirmModal, EmptyState, Loading, PageHeader } from '../components/ui';
 
@@ -23,10 +24,12 @@ const emptyTeacher = { full_name: '', email: '', phone: '', class_id: '', is_act
  */
 export default function Teachers() {
   const toast = useToast();
+  const { profile } = useAuth();
 
   const [teachers, setTeachers] = useState([]);
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyTeacher);
@@ -55,6 +58,16 @@ export default function Teachers() {
   }, []);
 
   const className = (id) => (classes.find((c) => c.id === id) || {}).name || '-';
+  const normalizedSearch = searchQuery.trim().toLowerCase();
+  const filteredTeachers = teachers.filter((teacher) =>
+    [
+      teacher.full_name,
+      teacher.email,
+      teacher.phone,
+      className(teacher.class_id),
+      teacher.is_active === false ? 'nonaktif' : 'aktif',
+    ].some((value) => String(value || '').toLowerCase().includes(normalizedSearch)),
+  );
 
   function openNew() {
     setEditing(null);
@@ -76,6 +89,16 @@ export default function Teachers() {
 
   async function handleSave(event) {
     event.preventDefault();
+    const email = String(form.email || '').trim().toLowerCase();
+    if (email === String(profile?.email || '').trim().toLowerCase()) {
+      toast('warning', 'Email tersebut digunakan akun Kepala Sekolah. Gunakan email guru yang berbeda.');
+      return;
+    }
+    if (teachers.some((teacher) => teacher.id !== editing?.id
+      && String(teacher.email || '').trim().toLowerCase() === email)) {
+      toast('warning', 'Email tersebut sudah digunakan guru lain. Gunakan email yang berbeda.');
+      return;
+    }
     setBusy(true);
     try {
       const saved = await saveTeacher({ ...form, id: editing?.id || null });
@@ -148,79 +171,98 @@ export default function Teachers() {
           hint="Tambahkan guru beserta email dan kelas yang diampunya. Guru hanya bisa melihat topik, RPPM/RPPH, siswa, dan catatan anekdot kelasnya."
         />
       ) : (
-        <Card>
-          <Card.Body className="p-0">
-            <Table responsive hover className="mb-0 align-middle">
-              <thead className="table-light">
-                <tr>
-                  <th>Nama</th>
-                  <th>Email (untuk OTP)</th>
-                  <th>Telepon</th>
-                  <th>Kelas</th>
-                  <th>Status</th>
-                  <th className="text-end">Aksi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {teachers.map((t) => (
-                  <tr key={t.id}>
-                    <td className="fw-semibold small">{t.full_name}</td>
-                    <td className="small">{t.email || '-'}</td>
-                    <td className="small">{t.phone || '-'}</td>
-                    <td>
-                      <Badge bg="secondary">{className(t.class_id)}</Badge>
-                    </td>
-                    <td>
-                      {t.is_active === false ? (
-                        <Badge bg="danger">Nonaktif</Badge>
-                      ) : (
-                        <Badge bg="success">Aktif</Badge>
-                      )}
-                    </td>
-                    <td className="text-end text-nowrap">
-                      <Button size="sm" variant="outline-secondary" className="py-0 px-2 me-1" onClick={() => openEdit(t)}>
-                        Ubah
-                      </Button>
-                      {t.is_active === false ? (
-                        <Button size="sm" variant="outline-success" className="py-0 px-2 me-1" onClick={() => handleActivate(t)}>
-                          Aktifkan
+        <>
+          <Form.Group className="mb-3">
+            <Form.Label className="visually-hidden">Cari guru</Form.Label>
+            <Form.Control
+              type="search"
+              value={searchQuery}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Cari nama, email, telepon, kelas, atau status guru..."
+              aria-label="Cari guru"
+            />
+          </Form.Group>
+          <Card>
+            <Card.Body className="p-0">
+              <Table responsive hover className="mb-0 align-middle">
+                <thead className="table-light">
+                  <tr>
+                    <th>Nama</th>
+                    <th>Email (untuk OTP)</th>
+                    <th>Telepon</th>
+                    <th>Kelas</th>
+                    <th>Status</th>
+                    <th className="text-end">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredTeachers.map((t) => (
+                    <tr key={t.id}>
+                      <td className="fw-semibold small">{t.full_name}</td>
+                      <td className="small">{t.email || '-'}</td>
+                      <td className="small">{t.phone || '-'}</td>
+                      <td>
+                        <Badge bg="secondary">{className(t.class_id)}</Badge>
+                      </td>
+                      <td>
+                        {t.is_active === false ? (
+                          <Badge bg="danger">Nonaktif</Badge>
+                        ) : (
+                          <Badge bg="success">Aktif</Badge>
+                        )}
+                      </td>
+                      <td className="text-end text-nowrap">
+                        <Button size="sm" variant="outline-secondary" className="py-0 px-2 me-1" onClick={() => openEdit(t)}>
+                          Ubah
                         </Button>
-                      ) : (
+                        {t.is_active === false ? (
+                          <Button size="sm" variant="outline-success" className="py-0 px-2 me-1" onClick={() => handleActivate(t)}>
+                            Aktifkan
+                          </Button>
+                        ) : (
+                          <Button
+                            size="sm"
+                            variant="outline-warning"
+                            className="py-0 px-2 me-1"
+                            onClick={() =>
+                              setConfirm({ teacher: t, action: 'deactivate', message: `Nonaktifkan login guru ${t.full_name}? Guru ini tidak bisa masuk sampai diaktifkan kembali.` })
+                            }
+                          >
+                            Nonaktifkan
+                          </Button>
+                        )}
                         <Button
                           size="sm"
-                          variant="outline-warning"
-                          className="py-0 px-2 me-1"
+                          variant="outline-danger"
+                          className="py-0 px-2"
                           onClick={() =>
-                            setConfirm({ teacher: t, action: 'deactivate', message: `Nonaktifkan login guru ${t.full_name}? Guru ini tidak bisa masuk sampai diaktifkan kembali.` })
+                            setConfirm({ teacher: t, action: 'delete', message: `Hapus guru ${t.full_name}? Guru ini tidak bisa login lagi dan biodatanya hilang permanen.` })
                           }
                         >
-                          Nonaktifkan
+                          Hapus
                         </Button>
-                      )}
-                      <Button
-                        size="sm"
-                        variant="outline-danger"
-                        className="py-0 px-2"
-                        onClick={() =>
-                          setConfirm({ teacher: t, action: 'delete', message: `Hapus guru ${t.full_name}? Guru ini tidak bisa login lagi dan biodatanya hilang permanen.` })
-                        }
-                      >
-                        Hapus
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card.Body>
-        </Card>
+                      </td>
+                    </tr>
+                  ))}
+                  {filteredTeachers.length === 0 && (
+                    <tr>
+                      <td colSpan={6} className="text-center text-muted py-4">
+                        Tidak ada guru yang cocok dengan pencarian.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </Table>
+            </Card.Body>
+          </Card>
+        </>
       )}
 
       <Row className="mt-2">
         <Col>
           <p className="text-muted small mb-0">
             <i className="bi bi-shield-lock me-1" aria-hidden="true" />
-            Total {teachers.length} guru; {teachers.filter((t) => t.is_active !== false).length} aktif.
+            Menampilkan {filteredTeachers.length} dari {teachers.length} guru; {teachers.filter((t) => t.is_active !== false).length} aktif.
             Kelas menentukan topik, siswa, dan catatan anekdot yang bisa dilihat guru.
           </p>
         </Col>
@@ -257,7 +299,7 @@ export default function Teachers() {
                     required
                   />
                   <Form.Text className="text-muted small d-block mt-1">
-                    Kode OTP login dikirim ke email ini.
+                    Kode OTP login dikirim ke email ini. Email harus berbeda dari akun Kepala Sekolah dan guru lain.
                   </Form.Text>
                 </Form.Group>
               </Col>

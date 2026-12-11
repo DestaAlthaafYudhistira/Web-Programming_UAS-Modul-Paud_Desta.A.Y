@@ -10,8 +10,8 @@
 //
 // "upsert" membuat akun auth Supabase TANPA kata sandi (login hanya
 // lewat kode OTP email, email_confirm otomatis true) lalu menyimpan
-// biodata + kelas di tabel profiles. Hanya pemanggil berperan kepsek
-// yang dilayani; guru baru langsung bisa login OTP.
+// biodata + kelas di tabel profiles. Email yang sudah digunakan akun
+// lain ditolak agar profil Kepala Sekolah tidak tertimpa.
 //
 // Deploy: supabase functions deploy create-teacher
 // ============================================================
@@ -77,15 +77,56 @@ Deno.serve(async (req) => {
       const fullName = String(t.full_name ?? "").trim();
       if (!email || !fullName) return json({ error: "Nama dan email wajib diisi" }, 400);
 
-      let userId: string | null = t.id ?? null;
-
-      if (!userId) {
-        // Cari user yang sudah ada berdasarkan email (idempoten).
-        const { data: listed } = await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
-        const found = (listed?.users ?? []).find((u: { email?: string | null }) => cleanMail(u.email) === email);
-        userId = found?.id ?? null;
+      const teacherId = typeof t.id === "string" && t.id.trim() ? t.id : null;
+      if (teacherId) {
+        const { data: existingProfile, error: profileError } = await admin
+          .from("profiles")
+          .select("id, role")
+          .eq("id", teacherId)
+          .maybeSingle();
+        if (profileError) return json({ error: profileError.message }, 500);
+        if (!existingProfile) return json({ error: "Profil guru tidak ditemukan" }, 404);
+        if (existingProfile.role !== "guru") {
+          return json({ error: "Akun ini bukan profil guru dan tidak dapat diubah dari halaman Data Guru" }, 409);
+        }
       }
 
+      const { data: matchingProfiles, error: matchingProfilesError } = await admin
+        .from("profiles")
+        .select("id, email, role")
+        .ilike("email", email);
+      if (matchingProfilesError) return json({ error: matchingProfilesError.message }, 500);
+      const profileConflict = (matchingProfiles ?? []).find(
+        (candidate: { id: string; email: string | null; role: string }) =>
+          cleanMail(candidate.email) === email && candidate.id !== teacherId,
+      );
+      if (profileConflict) {
+        return json({
+          error: profileConflict.role === "kepsek"
+            ? "Email sudah digunakan akun Kepala Sekolah."
+            : "Email sudah digunakan akun lain.",
+        }, 409);
+      }
+
+      let matchingAuthUser: { id: string; email?: string | null } | null = null;
+      for (let page = 1; ; page += 1) {
+        const { data: listed, error: listError } = await admin.auth.admin.listUsers({
+          page,
+          perPage: 1000,
+        });
+        if (listError) return json({ error: listError.message }, 500);
+        const pageUsers = listed?.users ?? [];
+        matchingAuthUser = pageUsers.find(
+          (user: { id: string; email?: string | null }) => cleanMail(user.email) === email,
+        ) ?? null;
+        if (matchingAuthUser || pageUsers.length < 1000) break;
+      }
+
+      if (matchingAuthUser && matchingAuthUser.id !== teacherId) {
+        return json({ error: "Email sudah terdaftar pada akun lain. Gunakan email yang berbeda." }, 409);
+      }
+
+      let userId = teacherId;
       if (!userId) {
         // Buat akun auth BARU tanpa kata sandi -> login hanya via OTP.
         const { data: created, error } = await admin.auth.admin.createUser({
@@ -95,9 +136,9 @@ Deno.serve(async (req) => {
         });
         if (error) return json({ error: error.message }, 400);
         userId = created.user.id;
-      } else if (t.id) {
+      } else {
         // Email guru diubah -> perbarui juga akun auth-nya.
-        const { error } = await admin.auth.admin.updateUserById(t.id, {
+        const { error } = await admin.auth.admin.updateUserById(userId, {
           email,
           email_confirm: true,
           user_metadata: { full_name: fullName, phone: t.phone ?? "" },
