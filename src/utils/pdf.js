@@ -2,11 +2,12 @@
  * Pembuatan laporan PDF (jsPDF + jspdf-autotable):
  *  1. exportTopicReport   -> Laporan gabungan Topik/Modul + RPPM + RPPH
  *  2. exportAnekdotReport -> Laporan Catatan Anekdot satu semester (dengan foto)
- *  3. exportPlannerReport -> Susunan Topik/Modul per bulan dalam satu semester
+ *  3. exportTeacherSemesterReport -> Laporan lengkap guru per semester
+ *  4. exportPlannerReport -> Matriks Topik/Modul per bulan untuk Kepsek
  */
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { fmtID, fmtShort, monthLabel } from './dates';
+import { addDays, DAY_NAMES, fmtID, fmtShort, monthLabel } from './dates';
 
 const M = 16; // margin mm
 const PAGE_H = 297;
@@ -182,6 +183,148 @@ async function drawPhotos(c, photos, max = 4) {
   c.y += rows * 39 + 2;
 }
 
+function sectionHeading(c, title) {
+  c.need(12);
+  c.doc.setFont('helvetica', 'bold');
+  c.doc.setFontSize(10);
+  c.doc.setTextColor(...INK);
+  c.doc.text(title, M, c.y);
+  c.y += 6;
+}
+
+function reportTable(c, { head, body, columnStyles }) {
+  autoTable(c.doc, {
+    startY: c.y,
+    theme: 'grid',
+    styles: {
+      fontSize: 8.5,
+      cellPadding: 2,
+      textColor: [0, 0, 0],
+      lineColor: [0, 0, 0],
+      lineWidth: 0.15,
+      overflow: 'linebreak',
+      valign: 'top',
+    },
+    headStyles: {
+      fillColor: [0, 0, 0],
+      textColor: [255, 255, 255],
+      lineColor: [0, 0, 0],
+    },
+    ...(head ? { head } : {}),
+    body,
+    columnStyles,
+  });
+  c.y = c.doc.lastAutoTable.finalY + 4;
+}
+
+const lines = (values) =>
+  Array.isArray(values) && values.length ? values.map((value) => `- ${value}`).join('\n') : '-';
+
+function appendTopicReport(c, {
+  school,
+  className,
+  semesterLabel,
+  teacherName,
+  topic,
+  rppmList = [],
+  rpphList = [],
+}) {
+  sectionHeading(c, 'A. INFORMASI UMUM');
+  reportTable(c, {
+    body: [
+      ['Nama', teacherName || '-'],
+      ['Asal Sekolah', school || '-'],
+      ['Alokasi Waktu', `${fmtShort(topic.start_date)} - ${fmtShort(topic.end_date)}`],
+      ['Semester', semesterLabel || '-'],
+      ['Kelompok', className || '-'],
+      ['Topik/Subtopik', `${topic.title || '-'}${(topic.subtopics || []).length ? ` / ${topic.subtopics.join(', ')}` : ''}`],
+      ['Tujuan Umum/Deskripsi', topic.description || '-'],
+    ],
+    columnStyles: { 0: { cellWidth: 42 }, 1: { cellWidth: CONTENT_W - 42 } },
+  });
+
+  sectionHeading(c, 'B. RENCANA PERSIAPAN PEMBELAJARAN MINGGUAN (RPPM)');
+  if (!rppmList.length) {
+    reportTable(c, { body: [['Informasi', 'Belum ada RPPM untuk topik ini.']] });
+  }
+  for (const week of rppmList) {
+    sectionHeading(c, `RPPM - MINGGU KE-${week.week_number}`);
+    reportTable(c, {
+      body: [
+        ['Topik', topic.title || '-'],
+        ['Subtopik', week.subtheme || '-'],
+        ['Semester', semesterLabel || '-'],
+        ['Kelompok', className || '-'],
+        ['Minggu/Tanggal', `${fmtShort(week.start_date)} - ${fmtShort(week.end_date)}`],
+        ['Tujuan Pembelajaran', lines(week.learning_goals)],
+      ],
+      columnStyles: { 0: { cellWidth: 42 }, 1: { cellWidth: CONTENT_W - 42 } },
+    });
+
+    const activities = DAY_NAMES.map((day, index) => {
+      const date = addDays(week.start_date, index);
+      const daily = rpphList.find(
+        (entry) => entry.rppm_id === week.id && entry.date === date,
+      );
+      const dailyCore = Array.isArray(daily?.core_steps)
+        ? lines(daily.core_steps)
+        : daily?.core_steps;
+      const coreSteps = dailyCore && dailyCore !== '-'
+        ? dailyCore
+        : (week.activities || {})[day] || '-';
+      return [
+        `${day}\n${fmtShort(date)}`,
+        daily?.opening || '-',
+        coreSteps,
+        daily?.closing || '-',
+      ];
+    });
+    reportTable(c, {
+      head: [['Hari/Tanggal', 'Pembukaan', 'Inti', 'Penutup']],
+      body: activities,
+      columnStyles: {
+        0: { cellWidth: 32 },
+        1: { cellWidth: 43 },
+        2: { cellWidth: 65 },
+        3: { cellWidth: CONTENT_W - 140 },
+      },
+    });
+  }
+
+  sectionHeading(c, 'C. RENCANA PELAKSANAAN PEMBELAJARAN HARIAN (RPPH)');
+  const sortedRpph = [...rpphList].sort((a, b) => (a.date < b.date ? -1 : 1));
+  if (!sortedRpph.length) {
+    reportTable(c, { body: [['Informasi', 'Belum ada RPPH untuk topik ini.']] });
+  }
+  for (const daily of sortedRpph) {
+    const week = rppmList.find((entry) => entry.id === daily.rppm_id);
+    sectionHeading(c, `RPPH - ${daily.day || ''} ${fmtShort(daily.date)}`);
+    reportTable(c, {
+      body: [
+        ['Semester/Bulan/Minggu', `${semesterLabel || '-'} / ${monthLabel(daily.date)} / ${week ? `Minggu ke-${week.week_number}` : '-'}`],
+        ['Hari/Tanggal', `${daily.day || '-'} / ${fmtShort(daily.date)}`],
+        ['Kelompok', className || '-'],
+        ['Topik/Subtopik', `${topic.title || '-'} / ${daily.subtheme || week?.subtheme || '-'}`],
+      ],
+      columnStyles: { 0: { cellWidth: 42 }, 1: { cellWidth: CONTENT_W - 42 } },
+    });
+    reportTable(c, {
+      body: [
+        [{ content: 'Tujuan Kegiatan', colSpan: 2, styles: { halign: 'center', fontStyle: 'bold' } }],
+        [{ content: daily.objective || '-', colSpan: 2 }],
+        [{ content: 'Alat dan Bahan', colSpan: 2, styles: { halign: 'center', fontStyle: 'bold' } }],
+        [{ content: daily.materials || '-', colSpan: 2 }],
+        [{ content: 'Langkah Kegiatan', colSpan: 2, styles: { halign: 'center', fontStyle: 'bold' } }],
+        ['Pembukaan', daily.opening || '-'],
+        ['Inti', Array.isArray(daily.core_steps) ? lines(daily.core_steps) : daily.core_steps || '-'],
+        ['Refleksi', daily.reflection || '-'],
+        ['Penutup', daily.closing || '-'],
+      ],
+      columnStyles: { 0: { cellWidth: 42 }, 1: { cellWidth: CONTENT_W - 42 } },
+    });
+  }
+}
+
 /* ================================================================ */
 /* 1. Laporan gabungan Topik/Modul + RPPM + RPPH                      */
 /* ================================================================ */
@@ -197,90 +340,53 @@ export async function exportTopicReport({
 }) {
   const doc = newDoc();
   const c = cursor(doc);
-  titleBlock(c, school, 'LAPORAN PERENCANAAN PEMBELAJARAN', 'Topik/Modul - RPPM - RPPH');
-
-  autoTable(doc, {
-    startY: c.y,
-    theme: 'grid',
-    styles: { fontSize: 8.5, cellWidth: 'wrap', textColor: [0, 0, 0], lineColor: [0, 0, 0] },
-    headStyles: { fillColor: [0, 0, 0], textColor: [255, 255, 255], lineColor: [0, 0, 0] },
-    head: [['Keterangan', 'Rincian']],
-    body: [
-      ['Kelas / Kelompok', className || '-'],
-      ['Tahun Ajaran', semesterLabel || '-'],
-      ['Guru', teacherName || '-'],
-      ['Topik / Modul', topic.title],
-      ['Rentang', `${fmtID(topic.start_date)} s.d. ${fmtID(topic.end_date)}`],
-      ['Sub-topik', (topic.subtopics || []).join('; ') || '-'],
-      ['Deskripsi', topic.description || '-'],
-    ],
+  titleBlock(c, school, 'MODUL AJAR KELOMPOK', topic.title);
+  appendTopicReport(c, {
+    school,
+    className,
+    semesterLabel,
+    teacherName,
+    topic,
+    rppmList: rppmList || [],
+    rpphList: rpphList || [],
   });
-  c.y = doc.lastAutoTable.finalY + 8;
-
-  c.text('RINGKASAN RPPM (MINGGU 1 S.D. MINGGU TERAKHIR)', { size: 11, bold: true, color: BRAND });
-  autoTable(doc, {
-    startY: c.y + 2,
-    theme: 'grid',
-    styles: { fontSize: 8.5, textColor: [0, 0, 0], lineColor: [0, 0, 0] },
-    headStyles: { fillColor: [0, 0, 0], textColor: [255, 255, 255], lineColor: [0, 0, 0] },
-    head: [['Mgg', 'Rentang (Senin-Kamis)', 'Fokus Sub-tema', 'RPPH']],
-    body: (rppmList || []).map((w) => [
-      String(w.week_number),
-      `${fmtShort(w.start_date)} - ${fmtShort(w.end_date)}`,
-      w.subtheme || '-',
-      String((rpphList || []).filter((h) => h.rppm_id === w.id).length),
-    ]),
-  });
-  c.y = doc.lastAutoTable.finalY + 8;
-
-  c.text('RINCIAN RPPM MINGGUAN', { size: 11, bold: true, color: BRAND });
-  c.space(2);
-  for (const w of rppmList || []) {
-    c.need(26);
-    c.text(
-      `Minggu ke-${w.week_number} (${fmtShort(w.start_date)} - ${fmtShort(w.end_date)}) - Fokus: ${w.subtheme || '-'}`,
-      { size: 10.5, bold: true },
-    );
-    (w.learning_goals || []).forEach((g, i) => c.text(`${i + 1}. ${g}`, { indent: 4, size: 9 }));
-    const acts = w.activities || {};
-    ['Senin', 'Selasa', 'Rabu', 'Kamis'].forEach((day) => {
-      // satu hari bisa berisi lebih dari satu kegiatan (dipisah baris)
-      const lines = (acts[day] || '')
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean);
-      if (lines.length <= 1) {
-        c.text(`${day} : ${lines[0] || '-'}`, { indent: 4, size: 9 });
-      } else {
-        c.text(`${day} :`, { indent: 4, size: 9 });
-        lines.forEach((l) => c.text(`- ${l}`, { indent: 8, size: 9 }));
-      }
-    });
-    c.space(3);
-  }
-
-  c.text('RINCIAN RPPH HARIAN (SENIN-KAMIS)', { size: 11, bold: true, color: BRAND });
-  c.space(2);
-  const rpphSorted = [...(rpphList || [])].sort((a, b) => (a.date < b.date ? -1 : 1));
-  if (!rpphSorted.length) {
-    c.text('Belum ada RPPH yang dibuat untuk topik ini.', { indent: 4, size: 9, color: GRAY });
-  }
-  for (const h of rpphSorted) {
-    c.need(32);
-    c.text(`${fmtID(h.date)} - ${h.subtheme || '-'}`, { size: 10.5, bold: true });
-    c.text(`Tujuan: ${h.objective || '-'}`, { indent: 4, size: 9 });
-    c.text(`Alat & bahan: ${h.materials || '-'}`, { indent: 4, size: 9 });
-    c.text(`Kegiatan pembukaan: ${h.opening || '-'}`, { indent: 4, size: 9 });
-    c.text('Kegiatan inti:', { indent: 4, size: 9, bold: true });
-    (h.core_steps || []).forEach((step, i) => c.text(`${i + 1}. ${step}`, { indent: 8, size: 9 }));
-    c.text(`Refleksi: ${h.reflection || '-'}`, { indent: 4, size: 9 });
-    c.text(`Penutup: ${h.closing || '-'}`, { indent: 4, size: 9 });
-    c.space(3);
-  }
 
   signatureBlock(c, { kepsekName, guruName: teacherName });
   footers(doc, school);
   doc.save(`Laporan-Topik-${slug(topic.title)}-${slug(className)}.pdf`);
+}
+
+export function exportTeacherSemesterReport({
+  school,
+  semesterLabel,
+  teacherName,
+  topicReports,
+}) {
+  const doc = newDoc();
+  const c = cursor(doc);
+  titleBlock(c, school, 'SUSUNAN TOPIK/MODUL PEMBELAJARAN', semesterLabel);
+
+  topicReports.forEach((report, index) => {
+    if (index > 0) {
+      doc.addPage();
+      c.y = M;
+    }
+    sectionHeading(c, 'MODUL AJAR KELOMPOK');
+    c.text(report.topic.title || '-', { size: 11, bold: true });
+    appendTopicReport(c, {
+      school,
+      className: report.className,
+      semesterLabel,
+      teacherName,
+      topic: report.topic,
+      rppmList: report.rppmList,
+      rpphList: report.rpphList,
+    });
+  });
+
+  signatureBlock(c, { guruName: teacherName });
+  footers(doc, school);
+  doc.save(`Laporan-Pembelajaran-${slug(semesterLabel)}-${slug(teacherName)}.pdf`);
 }
 
 /* ================================================================ */

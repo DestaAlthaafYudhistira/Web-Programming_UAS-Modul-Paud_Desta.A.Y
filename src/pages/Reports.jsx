@@ -10,18 +10,23 @@ import { useToast } from '../context/ToastContext';
 import { useAuth } from '../context/AuthContext';
 import { SCHOOL_NAME } from '../api/config';
 import { PageHeader } from '../components/ui';
-import { exportAnekdotReport, exportPlannerReport, exportTopicReport } from '../utils/pdf';
+import {
+  exportAnekdotReport,
+  exportPlannerReport,
+  exportTeacherSemesterReport,
+  exportTopicReport,
+} from '../utils/pdf';
 import { activeSemesterOf, monthsBetween, semesterLabel } from '../utils/dates';
 
 /**
  * Laporan PDF:
  *  1. Topik + RPPM + RPPH dalam satu PDF (guru & kepala sekolah)
  *  2. Catatan Anekdot satu semester - dengan foto
- *  3. Susunan Topik/Modul per bulan satu semester (kepala sekolah)
+ *  3. Susunan Topik/Modul per bulan (kepala sekolah) atau laporan lengkap semester (guru)
  */
 export default function Reports() {
   const toast = useToast();
-  const { profile } = useAuth();
+  const { profile, isKepsek } = useAuth();
 
   const [classes, setClasses] = useState([]);
   const [semesters, setSemesters] = useState([]);
@@ -84,12 +89,12 @@ export default function Reports() {
     setBusy1(true);
     try {
       const [rppmList, rpphList] = await Promise.all([
-        list('rppm', { topic_id: topic.id }, 'week_number.asc'),
-        list('rpph', { topic_id: topic.id }, 'date.asc'),
+        list('rppm', { filters: { topic_id: topic.id }, order: 'week_number.asc' }),
+        list('rpph', { filters: { topic_id: topic.id }, order: 'date.asc' }),
       ]);
       await exportTopicReport({
         school: SCHOOL_NAME,
-        className: kelas?.name || '-',
+        className: classes.find((item) => item.id === topic.class_id)?.name || kelas?.name || '-',
         semesterLabel: semester ? semesterLabel(semester) : '-',
         teacherName: guruName,
         kepsekName,
@@ -149,7 +154,10 @@ export default function Reports() {
     }
     setBusy3(true);
     try {
-      const semesterTopics = await list('topics', { semester_id: semester.id }, 'start_date.asc');
+      const semesterTopics = await list('topics', {
+        filters: { semester_id: semester.id },
+        order: 'start_date.asc',
+      });
       const months = monthsBetween(semester.start_date, semester.end_date);
       await exportPlannerReport({
         school: SCHOOL_NAME,
@@ -160,6 +168,45 @@ export default function Reports() {
         kepsekName,
       });
       toast('success', 'Susunan topik per bulan (PDF) berhasil dibuat');
+    } catch (err) {
+      toast('danger', `Gagal membuat PDF: ${err.message || err}`);
+    } finally {
+      setBusy3(false);
+    }
+  }
+
+  async function generateTeacherSemesterReport() {
+    if (!semester) {
+      toast('warning', 'Pilih semester terlebih dahulu');
+      return;
+    }
+    const semesterTopics = topics
+      .filter((topic) => topic.semester_id === semester.id)
+      .sort((a, b) => a.start_date.localeCompare(b.start_date));
+    if (!semesterTopics.length) {
+      toast('info', 'Belum ada topik pada semester yang dipilih');
+      return;
+    }
+
+    setBusy3(true);
+    try {
+      const [allRppm, allRpph] = await Promise.all([
+        list('rppm', { order: 'week_number.asc' }),
+        list('rpph', { order: 'date.asc' }),
+      ]);
+      const topicReports = semesterTopics.map((topic) => ({
+        topic,
+        className: classes.find((kelasRow) => kelasRow.id === topic.class_id)?.name || '-',
+        rppmList: allRppm.filter((week) => week.topic_id === topic.id),
+        rpphList: allRpph.filter((daily) => daily.topic_id === topic.id),
+      }));
+      await exportTeacherSemesterReport({
+        school: SCHOOL_NAME,
+        semesterLabel: semesterLabel(semester),
+        teacherName: profile?.full_name || '',
+        topicReports,
+      });
+      toast('success', `Laporan lengkap ${semesterLabel(semester)} berhasil dibuat`);
     } catch (err) {
       toast('danger', `Gagal membuat PDF: ${err.message || err}`);
     } finally {
@@ -273,11 +320,15 @@ export default function Reports() {
           <Card>
             <Card.Header className="fw-semibold">
               <i className="bi bi-calendar3 me-1 text-brand" aria-hidden="true" />
-              Susunan Topik/Modul per Bulan - Satu Semester
+              {isKepsek
+                ? 'Susunan Topik/Modul per Bulan - Satu Semester'
+                : 'Susunan Topik/Modul, RPPM & RPPH - Satu Semester'}
             </Card.Header>
             <Card.Body>
               <p className="small text-muted">
-                Matriks bulan x kelas berisi topik yang berjalan tiap bulan dalam semester dipilih.
+                {isKepsek
+                  ? 'Matriks bulan x kelas berisi topik yang berjalan tiap bulan dalam semester dipilih.'
+                  : 'Laporan lengkap semua topik dalam semester terpilih, beserta rincian RPPM mingguan dan RPPH harian.'}
               </p>
               <Row className="g-2 mb-2 align-items-end">
                 <Col md={4}>
@@ -290,7 +341,11 @@ export default function Reports() {
                   </Form.Select>
                 </Col>
               </Row>
-              <Button variant="primary" onClick={generatePlannerReport} disabled={busy3 || !fSem}>
+              <Button
+                variant="primary"
+                onClick={isKepsek ? generatePlannerReport : generateTeacherSemesterReport}
+                disabled={busy3 || !fSem}
+              >
                 {busy3 ? <Spinner size="sm" animation="border" /> : <><i className="bi bi-printer me-1" aria-hidden="true" /> Buat PDF</>}
               </Button>
             </Card.Body>

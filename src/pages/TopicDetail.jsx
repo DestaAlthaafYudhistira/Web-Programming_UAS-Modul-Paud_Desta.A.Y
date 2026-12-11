@@ -62,7 +62,7 @@ export default function TopicDetail() {
   async function load() {
     setLoading(true);
     try {
-      const [t] = await list('topics', { id });
+      const [t] = await list('topics', { filters: { id } });
       if (!t) {
         toast('warning', 'Topik tidak ditemukan');
         navigate('/topik');
@@ -73,8 +73,8 @@ export default function TopicDetail() {
         list('semesters'),
       ]);
       const [rp, rh, pr] = await Promise.all([
-        list('rppm', { topic_id: t.id }, 'week_number.asc'),
-        list('rpph', { topic_id: t.id }, 'date.asc'),
+        list('rppm', { filters: { topic_id: t.id }, order: 'week_number.asc' }),
+        list('rpph', { filters: { topic_id: t.id }, order: 'date.asc' }),
         list('profiles'),
       ]);
       setTopic(t);
