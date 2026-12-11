@@ -12,6 +12,22 @@ import { list } from './db';
 const cleanMail = (email) => String(email || '').trim().toLowerCase();
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+async function callTeacherFunction(body) {
+  try {
+    return await apiFetch('/functions/v1/create-teacher', {
+      method: 'POST',
+      body,
+    });
+  } catch (err) {
+    if (err instanceof TypeError) {
+      throw new Error(
+        'Tidak dapat menghubungi Edge Function create-teacher. Pastikan fungsi sudah di-deploy ke proyek Supabase.',
+      );
+    }
+    throw err;
+  }
+}
+
 /** Semua guru (profil role = 'guru'). */
 export async function listTeachers() {
   const rows = await list('profiles');
@@ -35,30 +51,24 @@ export async function saveTeacher(teacher) {
   if (!payload.full_name) throw new Error('Nama lengkap wajib diisi.');
   if (!payload.class_id) throw new Error('Pilih kelas tempat guru mengajar.');
 
-  const res = await apiFetch('/functions/v1/create-teacher', {
-    method: 'POST',
-    body: {
-      action: 'upsert',
-      teacher: { ...payload, id: teacher.id || null },
-    },
+  const res = await callTeacherFunction({
+    action: 'upsert',
+    teacher: { ...payload, id: teacher.id || null },
   });
   return res?.profile || null;
 }
 
 /** Aktifkan/nonaktifkan login guru. */
 export async function setTeacherActive(id, active) {
-  const res = await apiFetch('/functions/v1/create-teacher', {
-    method: 'POST',
-    body: { action: active ? 'activate' : 'deactivate', teacher: { id } },
+  const res = await callTeacherFunction({
+    action: active ? 'activate' : 'deactivate',
+    teacher: { id },
   });
   return res?.profile || null;
 }
 
 /** Hapus guru (profil + akun auth). */
 export async function deleteTeacher(id) {
-  await apiFetch('/functions/v1/create-teacher', {
-    method: 'POST',
-    body: { action: 'delete', teacher: { id } },
-  });
+  await callTeacherFunction({ action: 'delete', teacher: { id } });
   return null;
 }
