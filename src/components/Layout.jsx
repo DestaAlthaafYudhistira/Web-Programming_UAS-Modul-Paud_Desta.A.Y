@@ -64,7 +64,7 @@ function NavGroup({ group, isKepsek, pathname, onGo }) {
           <span>{group.label}</span>
         </span>
       }
-      menuVariant="dark"
+      menuVariant="light"
       className={`text-nowrap ${groupActive ? 'active' : ''}`}
     >
       {visible.map((s) => (
@@ -100,7 +100,7 @@ export default function Layout() {
   return (
     <div className="d-flex flex-column min-vh-100">
       <Navbar
-        variant="dark"
+        variant="light"
         expand="lg"
         className="navbar-app shadow-sm"
         sticky="top"
@@ -108,8 +108,12 @@ export default function Layout() {
         onToggle={setExpanded}
       >
         <Container fluid="xl">
-          <Navbar.Brand className="fw-bold d-flex align-items-center gap-2" onClick={() => go('/')}>
-            <i className="bi bi-brightness-alt-high-fill" aria-hidden="true" />
+          <Navbar.Brand
+            className="fw-bold d-flex align-items-center gap-2"
+            onClick={() => go('/')}
+            aria-label={`${SCHOOL_NAME} - beranda`}
+          >
+            <img className="brand-logo" src="/iconDashboard.png" alt="" />
             <span>{SCHOOL_NAME}</span>
           </Navbar.Brand>
           <Navbar.Toggle aria-controls="main-nav" />
@@ -146,12 +150,12 @@ export default function Layout() {
                   <span className="d-inline-flex align-items-center gap-2 text-nowrap">
                     <i className="bi bi-person-circle" aria-hidden="true" />
                     <span className="d-none d-md-inline">{profile?.full_name}</span>
-                    <Badge bg={isKepsek ? 'info' : 'success'}>
+                    <Badge bg="light" text="dark">
                       {isKepsek ? 'Kepala Sekolah' : 'Guru'}
                     </Badge>
                   </span>
                 }
-                menuVariant="dark"
+                menuVariant="light"
                 align="end"
               >
                 <NavDropdown.ItemText className="small text-white-50">
@@ -172,7 +176,7 @@ export default function Layout() {
       </main>
 
       <footer className="py-3 text-center text-muted small border-top bg-white">
-        SI-PAUD {SCHOOL_NAME} - dibangun dengan React + Vite, Bootstrap, dan Supabase
+        &copy; {new Date().getFullYear()} {SCHOOL_NAME}
       </footer>
     </div>
   );

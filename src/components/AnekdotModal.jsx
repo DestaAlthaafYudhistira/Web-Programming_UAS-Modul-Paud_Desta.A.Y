@@ -8,11 +8,11 @@ import { create, update } from '../api/db';
 import { uploadPhoto } from '../api/storage';
 import { useToast } from '../context/ToastContext';
 import PhotoInput from './PhotoInput';
-import { ASPECTS, fmtID, todayISO } from '../utils/dates';
+import { fmtID, todayISO } from '../utils/dates';
 
 /**
  * Modal buat/ubah Catatan Anekdot.
- * Guru memilih hari (tanggal) sendiri, memilih siswa dan aspek,
+ * Guru memilih hari (tanggal) sendiri dan memilih siswa,
  * lalu melampirkan foto yang otomatis dikompresi sebelum disimpan.
  */
 export default function AnekdotModal({
@@ -159,25 +159,6 @@ export default function AnekdotModal({
                     </option>
                   ))}
                 </Form.Select>
-              </Form.Group>
-            </Col>
-            <Col md={12}>
-              <Form.Group>
-                <Form.Label>Aspek perkembangan</Form.Label>
-                <div className="d-flex flex-wrap gap-2">
-                  {ASPECTS.map((a) => (
-                    <Form.Check
-                      key={a.value}
-                      type="radio"
-                      id={`aspect-${a.value}`}
-                      name="aspect"
-                      label={a.label}
-                      checked={form.aspect === a.value}
-                      onChange={() => set('aspect', a.value)}
-                      inline
-                    />
-                  ))}
-                </div>
               </Form.Group>
             </Col>
             <Col md={12}>

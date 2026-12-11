@@ -82,13 +82,11 @@ export default function Login() {
             <Card className="shadow">
               <Card.Body className="p-4">
                 <div className="text-center mb-4">
-                  <div
-                    className="d-inline-flex align-items-center justify-content-center rounded-circle bg-brand text-white mb-2"
-                    style={{ width: 64, height: 64, fontSize: '1.6rem' }}
-                    aria-hidden="true"
-                  >
-                    <i className="bi bi-brightness-alt-high-fill" />
-                  </div>
+                  <img
+                    className="login-logo mb-2"
+                    src="/iconDashboard.png"
+                    alt={`${SCHOOL_NAME} logo`}
+                  />
                   <h1 className="h4 fw-bold mb-1">{SCHOOL_NAME}</h1>
                   <div className="text-muted small">
                     SI-PAUD - Topik/Modul, RPPM, RPPH & Catatan Anekdot

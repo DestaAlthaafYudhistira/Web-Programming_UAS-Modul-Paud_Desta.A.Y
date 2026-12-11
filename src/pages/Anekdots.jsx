@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import Alert from 'react-bootstrap/Alert';
-import Badge from 'react-bootstrap/Badge';
 import Button from 'react-bootstrap/Button';
 import Card from 'react-bootstrap/Card';
 import Col from 'react-bootstrap/Col';
@@ -16,14 +15,12 @@ import { ConfirmModal, EmptyState, Loading, PageHeader } from '../components/ui'
 import AnekdotModal from '../components/AnekdotModal';
 import {
   activeSemesterOf,
-  aspectColor,
-  aspectLabel,
   fmtID,
   semesterLabel,
 } from '../utils/dates';
 
 /**
- * Catatan Anekdot: guru memilih hari (tanggal), siswa, dan aspek,
+ * Catatan Anekdot: guru memilih hari (tanggal) dan siswa,
  * lalu menyimpan catatan + foto kegiatan (otomatis dikompresi).
  */
 export default function Anekdots() {
@@ -203,9 +200,6 @@ export default function Anekdots() {
                         {fmtID(a.date)}
                       </div>
                     </div>
-                    <Badge bg={aspectColor(a.aspect)} className="align-self-start">
-                      {aspectLabel(a.aspect)}
-                    </Badge>
                   </div>
                   <div className="small text-muted mb-2">{className(a.class_id)}</div>
                   <p className="small mb-2">{a.description}</p>

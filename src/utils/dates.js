@@ -2,21 +2,6 @@
 
 export const DAY_NAMES = ['Senin', 'Selasa', 'Rabu', 'Kamis'];
 
-export const ASPECTS = [
-  { value: 'agama', label: 'Nilai Agamawi & Moral', color: 'primary' },
-  { value: 'motorik', label: 'Fisik Motorik', color: 'success' },
-  { value: 'kognitif', label: 'Kognitif', color: 'info' },
-  { value: 'bahasa', label: 'Bahasa', color: 'warning' },
-  { value: 'sosial', label: 'Sosial Emosional', color: 'danger' },
-  { value: 'seni', label: 'Seni & Kreativitas', color: 'secondary' },
-];
-
-export const aspectLabel = (value) =>
-  (ASPECTS.find((a) => a.value === value) || {}).label || value || '-';
-
-export const aspectColor = (value) =>
-  (ASPECTS.find((a) => a.value === value) || {}).color || 'secondary';
-
 const parseD = (iso) => new Date(`${iso}T00:00:00`);
 
 export const toISO = (d) =>

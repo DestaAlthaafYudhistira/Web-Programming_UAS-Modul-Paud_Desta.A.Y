@@ -6,12 +6,12 @@
  */
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { fmtID, fmtShort, monthLabel, aspectLabel } from './dates';
+import { fmtID, fmtShort, monthLabel } from './dates';
 
 const M = 16; // margin mm
 const PAGE_H = 297;
 const CONTENT_W = 210 - M * 2;
-const BRAND = [15, 118, 110];
+const BRAND = [216, 59, 125];
 const INK = [30, 41, 59];
 const GRAY = [110, 124, 140];
 
@@ -202,8 +202,8 @@ export async function exportTopicReport({
   autoTable(doc, {
     startY: c.y,
     theme: 'grid',
-    styles: { fontSize: 8.5, cellWidth: 'wrap' },
-    headStyles: { fillColor: BRAND, textColor: 255 },
+    styles: { fontSize: 8.5, cellWidth: 'wrap', textColor: [0, 0, 0], lineColor: [0, 0, 0] },
+    headStyles: { fillColor: [0, 0, 0], textColor: [255, 255, 255], lineColor: [0, 0, 0] },
     head: [['Keterangan', 'Rincian']],
     body: [
       ['Kelas / Kelompok', className || '-'],
@@ -221,8 +221,8 @@ export async function exportTopicReport({
   autoTable(doc, {
     startY: c.y + 2,
     theme: 'grid',
-    styles: { fontSize: 8.5 },
-    headStyles: { fillColor: BRAND, textColor: 255 },
+    styles: { fontSize: 8.5, textColor: [0, 0, 0], lineColor: [0, 0, 0] },
+    headStyles: { fillColor: [0, 0, 0], textColor: [255, 255, 255], lineColor: [0, 0, 0] },
     head: [['Mgg', 'Rentang (Senin-Kamis)', 'Fokus Sub-tema', 'RPPH']],
     body: (rppmList || []).map((w) => [
       String(w.week_number),
@@ -305,8 +305,8 @@ export async function exportAnekdotReport({
   autoTable(doc, {
     startY: c.y,
     theme: 'grid',
-    styles: { fontSize: 8.5, cellWidth: 'wrap' },
-    headStyles: { fillColor: BRAND, textColor: 255 },
+    styles: { fontSize: 8.5, cellWidth: 'wrap', textColor: [0, 0, 0], lineColor: [0, 0, 0] },
+    headStyles: { fillColor: [0, 0, 0], textColor: [255, 255, 255], lineColor: [0, 0, 0] },
     head: [['Keterangan', 'Rincian']],
     body: [
       ['Kelas / Kelompok', className || '-'],
@@ -333,7 +333,6 @@ export async function exportAnekdotReport({
     }
     c.need(24);
     c.text(`${fmtID(e.date)} - ${nameOf(e.student_id)}`, { size: 10, bold: true });
-    c.text(`Aspek: ${aspectLabel(e.aspect)}`, { indent: 4, size: 9, color: GRAY });
     c.text(e.description || '-', { indent: 4, size: 9 });
     if ((e.photos || []).length) {
       await drawPhotos(c, e.photos, 4);
@@ -367,8 +366,8 @@ export function exportPlannerReport({
   autoTable(doc, {
     startY: c.y,
     theme: 'grid',
-    styles: { fontSize: 8.5, cellWidth: 'wrap', valign: 'top' },
-    headStyles: { fillColor: BRAND, textColor: 255 },
+    styles: { fontSize: 8.5, cellWidth: 'wrap', valign: 'top', textColor: [0, 0, 0], lineColor: [0, 0, 0] },
+    headStyles: { fillColor: [0, 0, 0], textColor: [255, 255, 255], lineColor: [0, 0, 0] },
     head: [['Bulan', ...classes.map((cl) => cl.name)]],
     body: (months || []).map((month) => [
       month.label,

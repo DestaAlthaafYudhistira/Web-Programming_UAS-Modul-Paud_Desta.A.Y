@@ -277,8 +277,7 @@ export default function Reports() {
             </Card.Header>
             <Card.Body>
               <p className="small text-muted">
-                Matriks bulan x kelas berisi topik yang berjalan tiap bulan dalam semester dipilih;
-                cocok untuk dokumen susunan topik/modul bulanan kepala sekolah.
+                Matriks bulan x kelas berisi topik yang berjalan tiap bulan dalam semester dipilih.
               </p>
               <Row className="g-2 mb-2 align-items-end">
                 <Col md={4}>
