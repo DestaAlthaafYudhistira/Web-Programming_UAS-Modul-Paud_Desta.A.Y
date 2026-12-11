@@ -15,7 +15,10 @@ import { DEMO_MODE, SCHOOL_NAME } from '../api/config';
  *   Kepala Sekolah: [Dashboard] [Pembelajaran v] [Data Sekolah v] [Laporan PDF]
  *   Guru          : [Dashboard] [Pembelajaran v] [Laporan PDF]
  *
- * Grup "Pembelajaran" : Topik & Modul, Perencanaan (khusus kepsek), Catatan Anekdot.
+ * Grup "Pembelajaran" : Perencanaan (khusus kepsek — satu-satunya yang bisa
+ *                       dibuat/ubah kepsek), Topik & Modul, Catatan Anekdot.
+ *                       Untuk kepsek, Topik & Catatan Anekdot hanya-lihat
+ *                       (detail), tanpa tombol tambah/ubah.
  * Grup "Data Sekolah" : Kelas & Siswa, Data Guru (seluruh grup khusus kepsek;
  *                       otomatis hilang bagi guru sehingga menu guru pun ringkas).
  * Item bertanda kepsek:true hanya tampil untuk Kepala Sekolah.
@@ -26,8 +29,8 @@ const NAV_ITEMS = [
     label: 'Pembelajaran',
     icon: 'bi-journal-bookmark',
     items: [
-      { to: '/topik', label: 'Topik & Modul', icon: 'bi-journal-bookmark' },
       { to: '/perencanaan', label: 'Perencanaan', icon: 'bi-calendar3', kepsek: true },
+      { to: '/topik', label: 'Topik & Modul', icon: 'bi-journal-bookmark' },
       { to: '/anekdot', label: 'Catatan Anekdot', icon: 'bi-card-image' },
     ],
   },

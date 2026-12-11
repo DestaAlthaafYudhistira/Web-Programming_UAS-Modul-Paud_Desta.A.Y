@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import Alert from 'react-bootstrap/Alert';
 import Badge from 'react-bootstrap/Badge';
 import Button from 'react-bootstrap/Button';
 import Card from 'react-bootstrap/Card';
@@ -27,7 +28,7 @@ import {
  */
 export default function Anekdots() {
   const toast = useToast();
-  const { profile } = useAuth();
+  const { profile, isKepsek } = useAuth(); // kepsek: hanya melihat (guru kelas yang mencatat)
   const [searchParams] = useSearchParams();
 
   const [classes, setClasses] = useState([]);
@@ -105,12 +106,29 @@ export default function Anekdots() {
     <>
       <PageHeader
         title="Catatan Anekdot"
-        subtitle="Catat perkembangan anak pada hari yang Anda pilih, lengkap dengan foto kegiatan."
+        subtitle={
+          isKepsek
+            ? 'Rekap catatan perkembangan anak seluruh kelas — Kepala Sekolah hanya melihat detailnya.'
+            : 'Catat perkembangan anak pada hari yang Anda pilih, lengkap dengan foto kegiatan.'
+        }
       >
-        <Button variant="primary" onClick={() => { setEditing(null); setShowModal(true); }}>
-          <i className="bi bi-plus-lg" aria-hidden="true" /> Catatan Baru
-        </Button>
+        {!isKepsek && (
+          <Button variant="primary" onClick={() => { setEditing(null); setShowModal(true); }}>
+            <i className="bi bi-plus-lg" aria-hidden="true" /> Catatan Baru
+          </Button>
+        )}
       </PageHeader>
+
+      {isKepsek && (
+        <Alert variant="light" className="small border d-flex gap-2 align-items-start">
+          <i className="bi bi-eye text-brand mt-1" aria-hidden="true" />
+          <div>
+            Anda masuk sebagai <strong>Kepala Sekolah</strong>: halaman ini hanya untuk
+            <strong> melihat</strong> catatan anekdot tiap kelas. Pembuatan dan perubahan
+            catatan dilakukan oleh guru kelas masing-masing.
+          </div>
+        </Alert>
+      )}
 
       <Card className="mb-3">
         <Card.Body>
@@ -159,11 +177,17 @@ export default function Anekdots() {
       ) : filtered.length === 0 ? (
         <EmptyState
           title="Belum ada catatan anekdot"
-          hint="Buat catatan pertama melalui tombol Catatan Baru."
+          hint={
+            isKepsek
+              ? 'Belum ada catatan pada filter ini. Catatan dibuat oleh guru kelas.'
+              : 'Buat catatan pertama melalui tombol Catatan Baru.'
+          }
         >
-          <Button variant="primary" onClick={() => { setEditing(null); setShowModal(true); }}>
-            Catatan Baru
-          </Button>
+          {!isKepsek && (
+            <Button variant="primary" onClick={() => { setEditing(null); setShowModal(true); }}>
+              Catatan Baru
+            </Button>
+          )}
         </EmptyState>
       ) : (
         <Row className="g-3">
@@ -204,18 +228,20 @@ export default function Anekdots() {
                       )}
                     </div>
                   )}
-                  <div className="mt-auto d-flex gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline-secondary"
-                      onClick={() => { setEditing(a); setShowModal(true); }}
-                    >
-                      Ubah
-                    </Button>
-                    <Button size="sm" variant="outline-danger" onClick={() => setConfirm(a)}>
-                      Hapus
-                    </Button>
-                  </div>
+                  {!isKepsek && (
+                    <div className="mt-auto d-flex gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline-secondary"
+                        onClick={() => { setEditing(a); setShowModal(true); }}
+                      >
+                        Ubah
+                      </Button>
+                      <Button size="sm" variant="outline-danger" onClick={() => setConfirm(a)}>
+                        Hapus
+                      </Button>
+                    </div>
+                  )}
                 </Card.Body>
               </Card>
             </Col>

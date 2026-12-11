@@ -13,8 +13,11 @@ import { fmtID } from '../utils/dates';
  * RPPH menjabarkan RPPM mingguan secara detail:
  * sub-tema, tujuan, alat/bahan, pembukaan, kegiatan inti, refleksi, penutup.
  * Terisi otomatis dari RPPM minggu yang dipilih.
+ *
+ * readOnly=true dipakai Kepala Sekolah untuk MELIHAT detail RPPH saja
+ * (semua input terkunci, tanpa tombol simpan).
  */
-export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, rpph, topic }) {
+export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, rpph, topic, readOnly = false }) {
   const toast = useToast();
   const [form, setForm] = useState({
     subtheme: '',
@@ -55,7 +58,7 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
 
   async function handleSubmit(event) {
     event.preventDefault();
-    if (!week || !topic) return;
+    if (readOnly || !week || !topic) return;
     const payload = {
       rppm_id: week.id,
       topic_id: topic.id,
@@ -95,7 +98,7 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
       <Form onSubmit={handleSubmit}>
         <Modal.Header closeButton>
           <Modal.Title className="fs-6">
-            {rpph?.id ? 'Ubah' : 'Buat'} RPPH - {dateISO ? fmtID(dateISO) : ''}
+            {readOnly ? 'Detail' : rpph?.id ? 'Ubah' : 'Buat'} RPPH - {dateISO ? fmtID(dateISO) : ''}
           </Modal.Title>
         </Modal.Header>
         <Modal.Body>
@@ -104,6 +107,7 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
               <Form.Group>
                 <Form.Label>Sub-tema / fokus hari ini</Form.Label>
                 <Form.Control
+                  readOnly={readOnly}
                   value={form.subtheme}
                   onChange={(e) => set('subtheme', e.target.value)}
                   placeholder="mis. Gejala Alam - Awan"
@@ -114,6 +118,7 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
               <Form.Group>
                 <Form.Label>Tujuan pembelajaran</Form.Label>
                 <Form.Control
+                  readOnly={readOnly}
                   as="textarea"
                   rows={2}
                   value={form.objective}
@@ -126,6 +131,7 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
               <Form.Group>
                 <Form.Label>Alat & bahan</Form.Label>
                 <Form.Control
+                  readOnly={readOnly}
                   value={form.materials}
                   onChange={(e) => set('materials', e.target.value)}
                   placeholder="mis. Kertas tissue, lem, kertas warna, pensil"
@@ -136,6 +142,7 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
               <Form.Group>
                 <Form.Label>Kegiatan pembukaan</Form.Label>
                 <Form.Control
+                  readOnly={readOnly}
                   as="textarea"
                   rows={2}
                   value={form.opening}
@@ -148,6 +155,7 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
               <Form.Group>
                 <Form.Label>Kegiatan inti (satu langkah per baris)</Form.Label>
                 <Form.Control
+                  readOnly={readOnly}
                   as="textarea"
                   rows={5}
                   value={form.core}
@@ -161,6 +169,7 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
               <Form.Group>
                 <Form.Label>Refleksi</Form.Label>
                 <Form.Control
+                  readOnly={readOnly}
                   as="textarea"
                   rows={2}
                   value={form.reflection}
@@ -173,6 +182,7 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
               <Form.Group>
                 <Form.Label>Penutup</Form.Label>
                 <Form.Control
+                  readOnly={readOnly}
                   as="textarea"
                   rows={2}
                   value={form.closing}
@@ -185,11 +195,13 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={onHide} disabled={busy}>
-            Batal
+            {readOnly ? 'Tutup' : 'Batal'}
           </Button>
-          <Button type="submit" variant="primary" disabled={busy}>
-            {busy ? 'Menyimpan...' : 'Simpan RPPH'}
-          </Button>
+          {!readOnly && (
+            <Button type="submit" variant="primary" disabled={busy}>
+              {busy ? 'Menyimpan...' : 'Simpan RPPH'}
+            </Button>
+          )}
         </Modal.Footer>
       </Form>
     </Modal>

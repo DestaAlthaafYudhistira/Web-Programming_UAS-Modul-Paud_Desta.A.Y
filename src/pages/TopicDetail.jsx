@@ -38,7 +38,7 @@ export default function TopicDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
-  const { profile } = useAuth();
+  const { profile, isKepsek } = useAuth(); // kepsek: hanya melihat detail (baca-saja)
 
   const [topic, setTopic] = useState(null);
   const [kelas, setKelas] = useState(null);
@@ -200,12 +200,16 @@ export default function TopicDetail() {
         <Button variant="primary" onClick={handlePrint} disabled={printBusy}>
           {printBusy ? 'Menyusun PDF...' : <><i className="bi bi-printer me-1" aria-hidden="true" /> Cetak Laporan PDF</>}
         </Button>
-        <Button variant="outline-secondary" onClick={() => setShowTopicForm(true)}>
-          <i className="bi bi-pencil" aria-hidden="true" /> Ubah Topik
-        </Button>
-        <Button variant="outline-danger" onClick={askDeleteTopic}>
-          <i className="bi bi-trash" aria-hidden="true" /> Hapus
-        </Button>
+        {!isKepsek && (
+          <>
+            <Button variant="outline-secondary" onClick={() => setShowTopicForm(true)}>
+              <i className="bi bi-pencil" aria-hidden="true" /> Ubah Topik
+            </Button>
+            <Button variant="outline-danger" onClick={askDeleteTopic}>
+              <i className="bi bi-trash" aria-hidden="true" /> Hapus
+            </Button>
+          </>
+        )}
       </PageHeader>
 
       <Row className="g-3">
@@ -241,19 +245,27 @@ export default function TopicDetail() {
               <span className="fw-semibold">
                 <i className="bi bi-calendar-week me-1" aria-hidden="true" /> RPPM - Rencana Pembelajaran Mingguan
               </span>
-              <Button size="sm" variant="primary" onClick={generateWeeks} disabled={genBusy}>
-                {genBusy ? 'Membuat...' : <><i className="bi bi-magic me-1" aria-hidden="true" /> Buat RPPM Otomatis (minggu 1 s.d. terakhir)</>}
-              </Button>
+              {!isKepsek && (
+                <Button size="sm" variant="primary" onClick={generateWeeks} disabled={genBusy}>
+                  {genBusy ? 'Membuat...' : <><i className="bi bi-magic me-1" aria-hidden="true" /> Buat RPPM Otomatis (minggu 1 s.d. terakhir)</>}
+                </Button>
+              )}
             </Card.Header>
             <Card.Body>
               {rppmList.length === 0 ? (
                 <EmptyState
                   title="Belum ada RPPM"
-                  hint="Klik Buat RPPM Otomatis untuk membuat RPPM minggu 1 hingga minggu terakhir topik (format Senin-Kamis)."
+                  hint={
+                    isKepsek
+                      ? 'Belum ada RPPM pada topik ini. RPPM mingguan disusun oleh guru kelas.'
+                      : 'Klik Buat RPPM Otomatis untuk membuat RPPM minggu 1 hingga minggu terakhir topik (format Senin-Kamis).'
+                  }
                 >
-                  <Button variant="primary" onClick={generateWeeks} disabled={genBusy}>
-                    Buat RPPM Otomatis
-                  </Button>
+                  {!isKepsek && (
+                    <Button variant="primary" onClick={generateWeeks} disabled={genBusy}>
+                      Buat RPPM Otomatis
+                    </Button>
+                  )}
                 </EmptyState>
               ) : (
                 rppmList.map((w) => {
@@ -273,29 +285,31 @@ export default function TopicDetail() {
                             {w.subtheme ? ` - Fokus: ${w.subtheme}` : ''}
                           </div>
                         </div>
-                        <div className="d-flex gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline-secondary"
-                            onClick={() => { setEditingRppm(w); setShowRppm(true); }}
-                          >
-                            Ubah RPPM
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline-danger"
-                            onClick={() =>
-                              setConfirm({
-                                table: 'rppm',
-                                target: w,
-                                label: `RPPM minggu ke-${w.week_number}`,
-                                message: `Hapus RPPM minggu ke-${w.week_number}? RPPH pada minggu ini juga akan terhapus.`,
-                              })
-                            }
-                          >
-                            Hapus
-                          </Button>
-                        </div>
+                        {!isKepsek && (
+                          <div className="d-flex gap-2">
+                            <Button
+                              size="sm"
+                              variant="outline-secondary"
+                              onClick={() => { setEditingRppm(w); setShowRppm(true); }}
+                            >
+                              Ubah RPPM
+                            </Button>
+                            <Button
+                              size="sm"
+                              variant="outline-danger"
+                              onClick={() =>
+                                setConfirm({
+                                  table: 'rppm',
+                                  target: w,
+                                  label: `RPPM minggu ke-${w.week_number}`,
+                                  message: `Hapus RPPM minggu ke-${w.week_number}? RPPH pada minggu ini juga akan terhapus.`,
+                                })
+                              }
+                            >
+                              Hapus
+                            </Button>
+                          </div>
+                        )}
                       </header>
 
                       {(w.learning_goals || []).length > 0 && (
@@ -347,16 +361,26 @@ export default function TopicDetail() {
                                 ) : (
                                   <div className="small text-muted">Belum ada RPPH</div>
                                 )}
-                                <Button
-                                  size="sm"
-                                  variant={rpph ? 'outline-primary' : 'primary'}
-                                  className="align-self-start"
-                                  onClick={() =>
-                                    setRpphSlot({ week: w, day, dateISO, rpph: rpph || null })
-                                  }
-                                >
-                                  {rpph ? 'Lihat / Ubah RPPH' : 'Buat RPPH'}
-                                </Button>
+                                {rpph && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline-primary"
+                                    className="align-self-start"
+                                    onClick={() => setRpphSlot({ week: w, day, dateISO, rpph })}
+                                  >
+                                    {isKepsek ? 'Lihat RPPH' : 'Lihat / Ubah RPPH'}
+                                  </Button>
+                                )}
+                                {!isKepsek && !rpph && (
+                                  <Button
+                                    size="sm"
+                                    variant="primary"
+                                    className="align-self-start"
+                                    onClick={() => setRpphSlot({ week: w, day, dateISO, rpph: null })}
+                                  >
+                                    Buat RPPH
+                                  </Button>
+                                )}
                               </div>
                             </Col>
                           );
@@ -405,6 +429,7 @@ export default function TopicDetail() {
           dateISO={rpphSlot.dateISO}
           rpph={rpphSlot.rpph}
           topic={topic}
+          readOnly={isKepsek}
         />
       )}
 

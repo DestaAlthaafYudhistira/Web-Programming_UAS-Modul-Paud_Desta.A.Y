@@ -9,6 +9,7 @@ import Row from 'react-bootstrap/Row';
 import { Link, useSearchParams } from 'react-router-dom';
 import { list, remove } from '../api/db';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 import { ConfirmModal, EmptyState, Loading, PageHeader } from '../components/ui';
 import TopicFormModal from '../components/TopicFormModal';
 import { activeSemesterOf, diffDays, fmtShort, semesterLabel } from '../utils/dates';
@@ -16,6 +17,7 @@ import { activeSemesterOf, diffDays, fmtShort, semesterLabel } from '../utils/da
 /** Daftar & kelola Topik/Modul pembelajaran (durasi minimal 1 bulan). */
 export default function Topics() {
   const toast = useToast();
+  const { isKepsek } = useAuth(); // kepsek: hanya melihat detail (CRUD lewat Perencanaan)
   const [searchParams] = useSearchParams();
   const [classes, setClasses] = useState([]);
   const [semesters, setSemesters] = useState([]);
@@ -88,11 +90,17 @@ export default function Topics() {
     <>
       <PageHeader
         title="Topik & Modul Pembelajaran"
-        subtitle="Satu topik berjalan minimal 1 bulan; RPPM dan RPPH disusun di dalam topik."
+        subtitle={
+          isKepsek
+            ? 'Daftar topik tiap kelas — Kepala Sekolah hanya melihat detailnya; penyusunan topik dilakukan lewat menu Perencanaan.'
+            : 'Satu topik berjalan minimal 1 bulan; RPPM dan RPPH disusun di dalam topik.'
+        }
       >
-        <Button variant="primary" onClick={() => { setEditing(null); setShowForm(true); }}>
-          <i className="bi bi-plus-lg" aria-hidden="true" /> Topik Baru
-        </Button>
+        {!isKepsek && (
+          <Button variant="primary" onClick={() => { setEditing(null); setShowForm(true); }}>
+            <i className="bi bi-plus-lg" aria-hidden="true" /> Topik Baru
+          </Button>
+        )}
       </PageHeader>
 
       <Card className="mb-3">
@@ -135,10 +143,19 @@ export default function Topics() {
       {loading ? (
         <Loading label="Memuat topik..." />
       ) : filtered.length === 0 ? (
-        <EmptyState title="Belum ada topik" hint="Buat topik pertama dengan tombol Topik Baru.">
-          <Button variant="primary" onClick={() => { setEditing(null); setShowForm(true); }}>
-            <i className="bi bi-plus-lg" aria-hidden="true" /> Topik Baru
-          </Button>
+        <EmptyState
+          title="Belum ada topik"
+          hint={
+            isKepsek
+              ? 'Belum ada topik pada filter ini. Susun topik per bulan melalui menu Perencanaan.'
+              : 'Buat topik pertama dengan tombol Topik Baru.'
+          }
+        >
+          {!isKepsek && (
+            <Button variant="primary" onClick={() => { setEditing(null); setShowForm(true); }}>
+              <i className="bi bi-plus-lg" aria-hidden="true" /> Topik Baru
+            </Button>
+          )}
         </EmptyState>
       ) : (
         <Row className="g-3">
@@ -176,20 +193,24 @@ export default function Topics() {
                       <Link to={`/topik/${t.id}`} className="btn btn-sm btn-primary">
                         Detail / RPPM / RPPH
                       </Link>
-                      <Button
-                        size="sm"
-                        variant="outline-secondary"
-                        onClick={() => { setEditing(t); setShowForm(true); }}
-                      >
-                        Ubah
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="outline-danger"
-                        onClick={() => setConfirm(t)}
-                      >
-                        Hapus
-                      </Button>
+                      {!isKepsek && (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="outline-secondary"
+                            onClick={() => { setEditing(t); setShowForm(true); }}
+                          >
+                            Ubah
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline-danger"
+                            onClick={() => setConfirm(t)}
+                          >
+                            Hapus
+                          </Button>
+                        </>
+                      )}
                     </div>
                     <div className="text-muted small mt-2">
                       {weeks} RPPM mingguan sudah dibuat

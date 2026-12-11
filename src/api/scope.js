@@ -8,6 +8,11 @@
  * mengulang logika penyaringan; dropdown "pilih kelas" otomatis
  * hanya berisi kelas guru sendiri.
  *
+ * Sejak pembaruan pembagian peran pembelajaran: Kepala Sekolah hanya
+ * MEMBACA RPPM, RPPH, dan catatan anekdot (isi materi milik guru kelas);
+ * yang boleh ia tulis adalah Perencanaan (topik per bulan + semester),
+ * kelas, siswa, dan data guru.
+ *
  * Pada mode Supabase, Row Level Security (supabase_migration_otp.sql)
  * menegakkan aturan yang sama di sisi server; lapisan ini menjadi
  * lapisan kedua agar mode demo pun berperilaku identik.
@@ -64,13 +69,26 @@ export function scopeRows(table, rows) {
   return rows; // semesters dkk. boleh dibaca semua pengguna login
 }
 
+// Isi pembelajaran milik guru kelas: kepala sekolah HANYA MEMBACA.
+// (Topik tetap boleh ditulis kepsek karena disusun lewat menu Perencanaan;
+//  kelas, siswa, semester, dan profil guru dikelola lewat Data Sekolah.)
+const KEPSEK_READONLY_TABLES = new Set(['rppm', 'rpph', 'anecdotes']);
+
 /**
  * Periksa hak tulis (buat/ubah/hapus) sebelum data disimpan.
  * payload berupa data baru (create), {id, ...patch} (update), atau {id} (hapus).
  * fetchRow(table, id) dipakai mengambil baris lama saat perlu.
  */
 export async function assertWrite(table, payload, fetchRow) {
-  if (!currentProfile || isKepsek()) return; // belum login (bootstrap) atau kepsek
+  if (!currentProfile) return; // belum login (bootstrap profil sendiri)
+  if (isKepsek()) {
+    if (KEPSEK_READONLY_TABLES.has(table)) {
+      throw new Error(
+        'Kepala Sekolah hanya dapat melihat data ini. Perubahan dilakukan oleh guru kelas.',
+      );
+    }
+    return; // topik (Perencanaan), kelas, siswa, semester, profil: boleh
+  }
   const mine = myClassId();
 
   if (CLASS_TABLES.has(table)) {
