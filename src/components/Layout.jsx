@@ -1,4 +1,5 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import Navbar from 'react-bootstrap/Navbar';
 import Nav from 'react-bootstrap/Nav';
 import NavDropdown from 'react-bootstrap/NavDropdown';
@@ -7,19 +8,86 @@ import Badge from 'react-bootstrap/Badge';
 import { useAuth } from '../context/AuthContext';
 import { DEMO_MODE, SCHOOL_NAME } from '../api/config';
 
-const NAV_LINKS = [
+/**
+ * Navbar RINGKAS — menu dikelompokkan dalam dropdown agar tidak
+ * melebar sampai keluar layar (layout sebelumnya 7 item sekaligus):
+ *
+ *   Kepala Sekolah: [Dashboard] [Pembelajaran v] [Data Sekolah v] [Laporan PDF]
+ *   Guru          : [Dashboard] [Pembelajaran v] [Laporan PDF]
+ *
+ * Grup "Pembelajaran" : Topik & Modul, Perencanaan (khusus kepsek), Catatan Anekdot.
+ * Grup "Data Sekolah" : Kelas & Siswa, Data Guru (seluruh grup khusus kepsek;
+ *                       otomatis hilang bagi guru sehingga menu guru pun ringkas).
+ * Item bertanda kepsek:true hanya tampil untuk Kepala Sekolah.
+ */
+const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', icon: 'bi-speedometer2', end: true },
-  { to: '/topik', label: 'Topik & Modul', icon: 'bi-journal-bookmark' },
-  { to: '/anekdot', label: 'Catatan Anekdot', icon: 'bi-card-image' },
+  {
+    label: 'Pembelajaran',
+    icon: 'bi-journal-bookmark',
+    items: [
+      { to: '/topik', label: 'Topik & Modul', icon: 'bi-journal-bookmark' },
+      { to: '/perencanaan', label: 'Perencanaan', icon: 'bi-calendar3', kepsek: true },
+      { to: '/anekdot', label: 'Catatan Anekdot', icon: 'bi-card-image' },
+    ],
+  },
+  {
+    label: 'Data Sekolah',
+    icon: 'bi-people',
+    kepsek: true,
+    items: [
+      { to: '/kelas', label: 'Kelas & Siswa', icon: 'bi-people' },
+      { to: '/guru', label: 'Data Guru', icon: 'bi-person-badge' },
+    ],
+  },
   { to: '/laporan', label: 'Laporan PDF', icon: 'bi-file-earmark-pdf' },
-  { to: '/perencanaan', label: 'Perencanaan', icon: 'bi-calendar3', kepsek: true },
-  { to: '/guru', label: 'Data Guru', icon: 'bi-person-badge', kepsek: true },
-  { to: '/kelas', label: 'Kelas & Siswa', icon: 'bi-people', kepsek: true },
 ];
+
+const pathIsActive = (to, pathname, end) =>
+  end || to === '/' ? pathname === to : pathname.startsWith(to);
+
+/** Satu grup dropdown (mis. "Pembelajaran") dengan penanda menu aktif. */
+function NavGroup({ group, isKepsek, pathname, onGo }) {
+  const visible = group.items.filter((s) => !s.kepsek || isKepsek);
+  if (!visible.length) return null;
+
+  const groupActive = visible.some((s) => pathIsActive(s.to, pathname, s.end));
+
+  return (
+    <NavDropdown
+      title={
+        <span className="d-inline-flex align-items-center gap-2 text-nowrap">
+          <i className={`bi ${group.icon}`} aria-hidden="true" />
+          <span>{group.label}</span>
+        </span>
+      }
+      menuVariant="dark"
+      className={`text-nowrap ${groupActive ? 'active' : ''}`}
+    >
+      {visible.map((s) => (
+        <NavDropdown.Item
+          key={s.to}
+          active={pathIsActive(s.to, pathname, s.end)}
+          onClick={() => onGo(s.to)}
+        >
+          <i className={`bi ${s.icon} me-2`} aria-hidden="true" />
+          {s.label}
+        </NavDropdown.Item>
+      ))}
+    </NavDropdown>
+  );
+}
 
 export default function Layout() {
   const { profile, isKepsek, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const [expanded, setExpanded] = useState(false); // menu mobile (hamburger)
+
+  const go = (to) => {
+    setExpanded(false); // tutup menu mobile setelah memilih
+    navigate(to);
+  };
 
   const handleLogout = async () => {
     await logout();
@@ -28,9 +96,16 @@ export default function Layout() {
 
   return (
     <div className="d-flex flex-column min-vh-100">
-      <Navbar variant="dark" expand="lg" className="navbar-app shadow-sm" sticky="top" collapseOnSelect>
+      <Navbar
+        variant="dark"
+        expand="lg"
+        className="navbar-app shadow-sm"
+        sticky="top"
+        expanded={expanded}
+        onToggle={setExpanded}
+      >
         <Container fluid="xl">
-          <Navbar.Brand className="fw-bold d-flex align-items-center gap-2" onClick={() => navigate('/')}>
+          <Navbar.Brand className="fw-bold d-flex align-items-center gap-2" onClick={() => go('/')}>
             <i className="bi bi-brightness-alt-high-fill" aria-hidden="true" />
             <span>{SCHOOL_NAME}</span>
             {DEMO_MODE && (
@@ -42,19 +117,30 @@ export default function Layout() {
           <Navbar.Toggle aria-controls="main-nav" />
           <Navbar.Collapse id="main-nav">
             <Nav className="me-auto flex-column flex-lg-row gap-1 mt-2 mt-lg-0">
-              {NAV_LINKS.filter((l) => !l.kepsek || isKepsek).map((link) => (
-                <NavLink
-                  key={link.to}
-                  to={link.to}
-                  end={link.end}
-                  className={({ isActive }) =>
-                    `nav-link d-flex align-items-center gap-2 text-nowrap ${isActive ? 'active' : ''}`
-                  }
-                >
-                  <i className={`bi ${link.icon}`} aria-hidden="true" />
-                  <span>{link.label}</span>
-                </NavLink>
-              ))}
+              {NAV_ITEMS.filter((item) => !item.kepsek || isKepsek).map((item) =>
+                item.items ? (
+                  <NavGroup
+                    key={item.label}
+                    group={item}
+                    isKepsek={isKepsek}
+                    pathname={pathname}
+                    onGo={go}
+                  />
+                ) : (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    onClick={() => setExpanded(false)}
+                    className={({ isActive }) =>
+                      `nav-link d-flex align-items-center gap-2 text-nowrap ${isActive ? 'active' : ''}`
+                    }
+                  >
+                    <i className={`bi ${item.icon}`} aria-hidden="true" />
+                    <span>{item.label}</span>
+                  </NavLink>
+                ),
+              )}
             </Nav>
             <Nav className="flex-row align-items-center gap-2 mt-2 mt-lg-0 ms-lg-2">
               <NavDropdown

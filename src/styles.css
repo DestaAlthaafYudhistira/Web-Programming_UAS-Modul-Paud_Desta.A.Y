@@ -38,6 +38,11 @@ body {
   color: #fff;
   background: rgba(255, 255, 255, .16);
 }
+/* tombol dropdown (grup menu) ikut ter-highlight saat salah satu isinya aktif */
+.navbar-app .nav-item.dropdown.active > .nav-link {
+  color: #fff;
+  background: rgba(255, 255, 255, .16);
+}
 .navbar-app .navbar-text { color: rgba(255, 255, 255, .8); }
 
 /* ---------- Kartu ---------- */
