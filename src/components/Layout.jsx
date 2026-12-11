@@ -109,7 +109,7 @@ export default function Layout() {
       >
         <Container fluid="xl">
           <Navbar.Brand className="fw-bold d-flex align-items-center gap-2" onClick={() => go('/')}>
-            <i className="bi bi-brightness-alt-high-fill" aria-hidden="true" />
+          <img src="/iconDashboard.png" alt="" width="40" height="40" />
             <span>{SCHOOL_NAME}</span>
             {DEMO_MODE && (
               <Badge pill bg="warning" text="dark" className="d-none d-xl-inline-flex">
