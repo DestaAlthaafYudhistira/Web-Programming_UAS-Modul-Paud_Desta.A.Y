@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import * as authApi from '../api/auth';
+import { setScopeProfile } from '../api/scope';
 
 const AuthCtx = createContext(null);
 
@@ -26,13 +27,19 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
+  // Profil aktif menentukan lingkup data (guru -> kelasnya sendiri).
+  useEffect(() => {
+    setScopeProfile(profile);
+  }, [profile]);
+
   const value = {
     profile,
     ready,
     isGuru: profile?.role === 'guru',
     isKepsek: profile?.role === 'kepsek',
-    login: async (email, password) => {
-      const p = await authApi.login(email, password);
+    requestOtp: authApi.requestOtp,
+    verifyOtp: async (email, code) => {
+      const p = await authApi.verifyOtp(email, code);
       setProfile(p);
       return p;
     },

@@ -5,7 +5,8 @@
  * Data contoh diambil dari dokumen asli Pos PAUD Lily:
  * topik "Alam Semesta" (sub-topik gejala alam: awan, pelangi, angin).
  */
-const DB_KEY = 'sipaud_demo_db_v1';
+// v2: profil guru kini ber-email/telepon/kelas/is_active (login OTP).
+const DB_KEY = 'sipaud_demo_db_v2';
 const CURRENT_KEY = 'sipaud_demo_current';
 
 const delay = (ms = 350) => new Promise((r) => setTimeout(r, ms));
@@ -29,8 +30,9 @@ function seed() {
       { id: 'sem-2026-2', year_label: '2026/2027', term: 2, start_date: '2027-01-11', end_date: '2027-06-25', created_at: now },
     ],
     profiles: [
-      { id: 'prof-guru', email: 'guru@paudlily.id', full_name: 'Nunik Rahayu', role: 'guru', created_at: now },
-      { id: 'prof-kepsek', email: 'kepsek@paudlily.id', full_name: 'Kepala Pos PAUD Lily', role: 'kepsek', created_at: now },
+      { id: 'prof-guru', email: 'guru@paudlily.id', full_name: 'Munik Rahayu', role: 'guru', phone: '0812-1111-2222', class_id: 'cls-a', is_active: true, created_at: now },
+      { id: 'prof-guru2', email: 'guru2@paudlily.id', full_name: 'Siti Aminah', role: 'guru', phone: '0813-3333-4444', class_id: 'cls-b', is_active: true, created_at: now },
+      { id: 'prof-kepsek', email: 'kepsek@paudlily.id', full_name: 'Kepala Pos PAUD Lily', role: 'kepsek', phone: '0811-0000-0000', class_id: null, is_active: true, created_at: now },
     ],
     topics: [
       {
@@ -202,13 +204,7 @@ function loadDB() {
   const raw = localStorage.getItem(DB_KEY);
   if (raw) {
     try {
-      const db = JSON.parse(raw);
-      const guru = db.profiles?.find((profile) => profile.email === 'guru@paudlily.id');
-      if (guru?.full_name === 'Munik Rahayu') {
-        guru.full_name = 'Nunik Rahayu';
-        saveDB(db);
-      }
-      return db;
+      return JSON.parse(raw);
     } catch {
       /* data rusak, isi ulang */
     }
@@ -271,11 +267,16 @@ function cascade(db, table, id) {
   }
 }
 
+/** Akun demo untuk tombol cepat di halaman login (login via OTP, tanpa sandi). */
+export function demoAccounts() {
+  return [
+    { email: 'guru@paudlily.id', label: 'Guru Kelas A - Munik Rahayu' },
+    { email: 'guru2@paudlily.id', label: 'Guru Kelas B - Siti Aminah' },
+    { email: 'kepsek@paudlily.id', label: 'Kepala Sekolah' },
+  ];
+}
+
 export const demoStore = {
-  demoUsers: () => [
-    { email: 'guru@paudlily.id', password: 'paudlily123' },
-    { email: 'kepsek@paudlily.id', password: 'paudlily123' },
-  ],
   currentEmail: () => localStorage.getItem(CURRENT_KEY) || null,
   setCurrent: (email) =>
     email ? localStorage.setItem(CURRENT_KEY, email) : localStorage.removeItem(CURRENT_KEY),

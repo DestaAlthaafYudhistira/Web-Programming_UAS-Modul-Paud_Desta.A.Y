@@ -13,6 +13,7 @@ const NAV_LINKS = [
   { to: '/anekdot', label: 'Catatan Anekdot', icon: 'bi-card-image' },
   { to: '/laporan', label: 'Laporan PDF', icon: 'bi-file-earmark-pdf' },
   { to: '/perencanaan', label: 'Perencanaan', icon: 'bi-calendar3', kepsek: true },
+  { to: '/guru', label: 'Data Guru', icon: 'bi-person-badge', kepsek: true },
   { to: '/kelas', label: 'Kelas & Siswa', icon: 'bi-people', kepsek: true },
 ];
 

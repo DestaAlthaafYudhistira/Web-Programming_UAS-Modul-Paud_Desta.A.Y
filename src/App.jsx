@@ -11,13 +11,16 @@ import Anekdots from './pages/Anekdots';
 import Reports from './pages/Reports';
 import Planner from './pages/Planner';
 import Classes from './pages/Classes';
+import Teachers from './pages/Teachers';
 
 /**
  * SI-PAUD - aplikasi perencanaan pembelajaran PAUD (SPA).
  * Peran:
  *  - Guru   : Topik/Modul, RPPM, RPPH, Catatan Anekdot, Laporan PDF
+ *             (hanya data kelas tempat ia mengajar)
  *  - Kepsek : Perencanaan topik per bulan per semester, Kelas & Siswa,
- *             melihat RPPM/RPPH tiap kelas secara detail, Laporan PDF
+ *             Data Guru (biodata + email OTP + kelas), melihat RPPM/RPPH
+ *             tiap kelas secara detail, Laporan PDF
  */
 export default function App() {
   return (
@@ -35,6 +38,7 @@ export default function App() {
                 <Route path="laporan" element={<Reports />} />
                 <Route path="perencanaan" element={<RoleGate role="kepsek"><Planner /></RoleGate>} />
                 <Route path="kelas" element={<RoleGate role="kepsek"><Classes /></RoleGate>} />
+                <Route path="guru" element={<RoleGate role="kepsek"><Teachers /></RoleGate>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Route>
