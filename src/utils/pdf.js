@@ -243,9 +243,19 @@ export async function exportTopicReport({
     );
     (w.learning_goals || []).forEach((g, i) => c.text(`${i + 1}. ${g}`, { indent: 4, size: 9 }));
     const acts = w.activities || {};
-    ['Senin', 'Selasa', 'Rabu', 'Kamis'].forEach((day) =>
-      c.text(`${day} : ${acts[day] || '-'}`, { indent: 4, size: 9 }),
-    );
+    ['Senin', 'Selasa', 'Rabu', 'Kamis'].forEach((day) => {
+      // satu hari bisa berisi lebih dari satu kegiatan (dipisah baris)
+      const lines = (acts[day] || '')
+        .split('\n')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      if (lines.length <= 1) {
+        c.text(`${day} : ${lines[0] || '-'}`, { indent: 4, size: 9 });
+      } else {
+        c.text(`${day} :`, { indent: 4, size: 9 });
+        lines.forEach((l) => c.text(`- ${l}`, { indent: 8, size: 9 }));
+      }
+    });
     c.space(3);
   }
 

@@ -7,29 +7,40 @@ import Row from 'react-bootstrap/Row';
 import { update } from '../api/db';
 import { useToast } from '../context/ToastContext';
 import { DAY_NAMES } from '../utils/dates';
+import { cleanList, joinLines, splitLines } from '../utils/text';
+import MultiInput from './MultiInput';
 
 /**
  * Modal ubah RPPM (rencana pembelajaran mingguan) pada satu minggu.
  * Minggu dibuat otomatis dari rentang topik; guru mengisi fokus sub-tema,
  * tujuan pembelajaran, dan rencana kegiatan per hari (Senin-Kamis).
+ * Tujuan pembelajaran dan kegiatan tiap hari memakai MultiInput:
+ * setiap item punya kolom sendiri, bisa ditambah/dihapus per baris.
+ * Format simpan tidak berubah (tujuan = array, kegiatan = teks berbaris).
  */
 export default function RppmModal({ show, onHide, onSaved, week }) {
   const toast = useToast();
-  const [form, setForm] = useState({ subtheme: '', learning_goals: '', activities: {} });
+  const [form, setForm] = useState({ subtheme: '', learning_goals: [], activities: {} });
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (show && week) {
+      const activities = {};
+      DAY_NAMES.forEach((d) => {
+        activities[d] = splitLines((week.activities || {})[d]);
+      });
       setForm({
         subtheme: week.subtheme || '',
-        learning_goals: (week.learning_goals || []).join('\n'),
-        activities: { ...(week.activities || {}) },
+        learning_goals: [...(week.learning_goals || [])],
+        activities,
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show, week]);
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const setDay = (day, value) =>
+    setForm((f) => ({ ...f, activities: { ...f.activities, [day]: value } }));
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -38,15 +49,12 @@ export default function RppmModal({ show, onHide, onSaved, week }) {
     try {
       await update('rppm', week.id, {
         subtheme: form.subtheme.trim(),
-        learning_goals: form.learning_goals
-          .split('\n')
-          .map((s) => s.trim())
-          .filter(Boolean),
+        learning_goals: cleanList(form.learning_goals),
         activities: {
-          Senin: (form.activities.Senin || '').trim(),
-          Selasa: (form.activities.Selasa || '').trim(),
-          Rabu: (form.activities.Rabu || '').trim(),
-          Kamis: (form.activities.Kamis || '').trim(),
+          Senin: joinLines(form.activities.Senin),
+          Selasa: joinLines(form.activities.Selasa),
+          Rabu: joinLines(form.activities.Rabu),
+          Kamis: joinLines(form.activities.Kamis),
         },
       });
       toast('success', `RPPM minggu ke-${week.week_number} tersimpan`);
@@ -79,29 +87,26 @@ export default function RppmModal({ show, onHide, onSaved, week }) {
               </Form.Group>
             </Col>
             <Col md={12}>
-              <Form.Group>
-                <Form.Label>Tujuan pembelajaran (satu per baris)</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={4}
-                  value={form.learning_goals}
-                  onChange={(e) => set('learning_goals', e.target.value)}
-                  placeholder={'mis.\nAnak mengenal Sang Pencipta melalui gejala alam\nAnak berlatih adab sehari-hari (salam, doa)'}
-                />
-              </Form.Group>
+              <MultiInput
+                label="Tujuan pembelajaran"
+                value={form.learning_goals}
+                onChange={(v) => set('learning_goals', v)}
+                addLabel="Tambah tujuan pembelajaran"
+                placeholder="mis. Anak mengenal Sang Pencipta melalui gejala alam"
+                hint="Setiap tujuan menempati satu kolom sendiri. Klik “Tambah tujuan pembelajaran” untuk menambah kolom baru."
+                multiline
+              />
             </Col>
             {DAY_NAMES.map((day) => (
               <Col md={6} key={day}>
-                <Form.Group>
-                  <Form.Label>Rencana kegiatan - {day}</Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={2}
-                    value={form.activities[day] || ''}
-                    onChange={(e) => set('activities', { ...form.activities, [day]: e.target.value })}
-                    placeholder={`Kegiatan ${day} sesuai fokus sub-tema`}
-                  />
-                </Form.Group>
+                <MultiInput
+                  label={`Rencana kegiatan - ${day}`}
+                  value={form.activities[day] || []}
+                  onChange={(v) => setDay(day, v)}
+                  addLabel={`Tambah kegiatan ${day}`}
+                  placeholder={`Kegiatan ${day} sesuai fokus sub-tema`}
+                  multiline
+                />
               </Col>
             ))}
           </Row>

@@ -130,6 +130,22 @@ body {
 /* ---------- Tabel ---------- */
 .table-sm td, .table-sm th { vertical-align: middle; }
 
+/* ---------- MultiInput (kolom daftar: tambah/hapus baris) ---------- */
+.multi-add {
+  border: 1.5px dashed #b7c4ca;
+  color: #5b6b72;
+  background: transparent;
+}
+.multi-add:hover, .multi-add:active {
+  border-color: var(--sipaud-brand);
+  color: var(--sipaud-brand);
+  background: var(--sipaud-soft);
+}
+.multi-readonly { padding-left: 1.3rem; }
+.multi-readonly li { margin-bottom: .15rem; }
+/* textarea auto-grow di dalam MultiInput */
+.multi-line { resize: none; overflow: hidden; }
+
 /* ---------- Umum ---------- */
 .page-title { letter-spacing: -.2px; }
 .w-min-0 { min-width: 0; }

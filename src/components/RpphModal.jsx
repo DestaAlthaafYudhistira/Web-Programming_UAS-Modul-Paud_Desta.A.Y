@@ -7,12 +7,15 @@ import Row from 'react-bootstrap/Row';
 import { create, update } from '../api/db';
 import { useToast } from '../context/ToastContext';
 import { fmtID } from '../utils/dates';
+import { cleanList, splitLines } from '../utils/text';
+import MultiInput from './MultiInput';
 
 /**
  * Modal buat/ubah RPPH (rencana pembelajaran harian, Senin-Kamis).
  * RPPH menjabarkan RPPM mingguan secara detail:
  * sub-tema, tujuan, alat/bahan, pembukaan, kegiatan inti, refleksi, penutup.
  * Terisi otomatis dari RPPM minggu yang dipilih.
+ * Langkah kegiatan inti memakai MultiInput (satu langkah satu kolom).
  *
  * readOnly=true dipakai Kepala Sekolah untuk MELIHAT detail RPPH saja
  * (semua input terkunci, tanpa tombol simpan).
@@ -24,7 +27,7 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
     objective: '',
     materials: '',
     opening: '',
-    core: '',
+    core: [],
     reflection: '',
     closing: '',
   });
@@ -37,7 +40,8 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
         objective: (week.learning_goals || [])[0] || '',
         materials: '',
         opening: '',
-        core: (week.activities?.[day] ? [week.activities[day]] : []).join('\n'),
+        // pra-isi langkah inti dari kegiatan RPPM hari tersebut
+        core: splitLines((week.activities || {})[day]),
         reflection: '',
         closing: '',
       };
@@ -46,7 +50,9 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
         objective: base.objective || '',
         materials: base.materials || '',
         opening: base.opening || '',
-        core: Array.isArray(base.core_steps) ? base.core_steps.join('\n') : base.core || '',
+        core: Array.isArray(base.core_steps)
+          ? [...base.core_steps]
+          : splitLines(base.core),
         reflection: base.reflection || '',
         closing: base.closing || '',
       });
@@ -69,10 +75,7 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
       objective: form.objective.trim(),
       materials: form.materials.trim(),
       opening: form.opening.trim(),
-      core_steps: form.core
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean),
+      core_steps: cleanList(form.core),
       reflection: form.reflection.trim(),
       closing: form.closing.trim(),
     };
@@ -152,18 +155,17 @@ export default function RpphModal({ show, onHide, onSaved, week, day, dateISO, r
               </Form.Group>
             </Col>
             <Col md={12}>
-              <Form.Group>
-                <Form.Label>Kegiatan inti (satu langkah per baris)</Form.Label>
-                <Form.Control
-                  readOnly={readOnly}
-                  as="textarea"
-                  rows={5}
-                  value={form.core}
-                  onChange={(e) => set('core', e.target.value)}
-                  placeholder={'mis.\nUpacara bendera dan salam\nMengenalkan awan\nMembuat awan dari kertas tissue'}
-                />
-                <Form.Text className="text-muted">Terisi otomatis dari RPPM minggu ini (bisa diubah).</Form.Text>
-              </Form.Group>
+              <MultiInput
+                label="Kegiatan inti (urutan langkah)"
+                value={form.core}
+                onChange={(v) => set('core', v)}
+                addLabel="Tambah langkah kegiatan"
+                placeholder="mis. Mengenalkan awan dan tempat awan berada"
+                hint={readOnly ? undefined : 'Terisi otomatis dari RPPM minggu ini (bisa diubah). Satu langkah satu kolom.'}
+                readOnly={readOnly}
+                numbered
+                multiline
+              />
             </Col>
             <Col md={6}>
               <Form.Group>

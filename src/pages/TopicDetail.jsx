@@ -191,6 +191,27 @@ export default function TopicDetail() {
       message: `Hapus topik "${topic.title}"? Seluruh RPPM dan RPPH pada topik ini juga akan terhapus.`,
     });
 
+  /**
+   * Kegiatan per hari pada RPPM kini bisa berisi lebih dari satu baris
+   * (tiap baris satu kegiatan). Tampilkan sebagai daftar bernomor
+   * bila lebih dari satu; satu baris tampil sebagai teks biasa.
+   */
+  function renderDayActivities(text) {
+    const lines = (text || '')
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!lines.length) return '-';
+    if (lines.length === 1) return lines[0];
+    return (
+      <ol className="mb-0 ps-4">
+        {lines.map((l, i) => (
+          <li key={i}>{l}</li>
+        ))}
+      </ol>
+    );
+  }
+
   return (
     <>
       <PageHeader
@@ -334,7 +355,7 @@ export default function TopicDetail() {
                           {DAY_NAMES.map((day) => (
                             <tr key={day}>
                               <td className="fw-semibold small">{day}</td>
-                              <td className="small">{(w.activities || {})[day] || '-'}</td>
+                              <td className="small">{renderDayActivities((w.activities || {})[day])}</td>
                             </tr>
                           ))}
                         </tbody>

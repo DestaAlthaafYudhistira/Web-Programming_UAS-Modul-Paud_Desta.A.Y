@@ -7,6 +7,8 @@ import Row from 'react-bootstrap/Row';
 import { create, update } from '../api/db';
 import { useToast } from '../context/ToastContext';
 import { diffDays, fmtShort, todayISO } from '../utils/dates';
+import { cleanList } from '../utils/text';
+import MultiInput from './MultiInput';
 
 const MIN_DAYS = 28; // topik minimal 1 bulan (sekitar 4 minggu)
 
@@ -14,7 +16,7 @@ const emptyForm = {
   title: '',
   class_id: '',
   semester_id: '',
-  subtopics: '',
+  subtopics: [],
   description: '',
   start_date: todayISO(),
   end_date: '',
@@ -45,7 +47,7 @@ export default function TopicFormModal({
               title: initial.title || '',
               class_id: initial.class_id || '',
               semester_id: initial.semester_id || '',
-              subtopics: (initial.subtopics || []).join('\n'),
+              subtopics: [...(initial.subtopics || [])],
               description: initial.description || '',
               start_date: initial.start_date || todayISO(),
               end_date: initial.end_date || '',
@@ -75,10 +77,7 @@ export default function TopicFormModal({
       title: form.title.trim(),
       class_id: form.class_id,
       semester_id: form.semester_id,
-      subtopics: form.subtopics
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean),
+      subtopics: cleanList(form.subtopics),
       description: form.description.trim(),
       start_date: form.start_date,
       end_date: form.end_date,
@@ -179,16 +178,14 @@ export default function TopicFormModal({
               </Form.Group>
             </Col>
             <Col md={12}>
-              <Form.Group>
-                <Form.Label>Sub-topik (satu per baris)</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={4}
-                  value={form.subtopics}
-                  onChange={(e) => set('subtopics', e.target.value)}
-                  placeholder={'mis.\nBenda Langit (matahari, bulan, bintang)\nSiang dan Malam\nCuaca\nGejala Alam (awan, pelangi, angin)'}
-                />
-              </Form.Group>
+              <MultiInput
+                label="Sub-topik"
+                value={form.subtopics}
+                onChange={(v) => set('subtopics', v)}
+                addLabel="Tambah sub-topik"
+                placeholder="mis. Benda Langit (matahari, bulan, bintang)"
+                hint="Setiap sub-topik menempati satu kolom sendiri. Klik “Tambah sub-topik” untuk menambah kolom baru."
+              />
             </Col>
             <Col md={12}>
               <Form.Group>
