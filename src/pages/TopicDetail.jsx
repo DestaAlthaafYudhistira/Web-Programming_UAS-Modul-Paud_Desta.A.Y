@@ -365,22 +365,24 @@ export default function TopicDetail() {
                         </>
                       )}
 
-                      <Table size="sm" className="mb-2" bordered>
-                        <thead className="table-light">
-                          <tr>
-                            <th style={{ width: 90 }}>Hari</th>
-                            <th>Rencana kegiatan (RPPM)</th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {DAY_NAMES.map((day) => (
-                            <tr key={day}>
-                              <td className="fw-semibold small">{day}</td>
-                              <td className="small">{renderDayActivities((w.activities || {})[day])}</td>
+                      <div className="table-responsive mb-2">
+                        <Table size="sm" className="mb-0" bordered>
+                          <thead className="table-light">
+                            <tr>
+                              <th style={{ width: 90 }}>Hari</th>
+                              <th>Rencana kegiatan (RPPM)</th>
                             </tr>
-                          ))}
-                        </tbody>
-                      </Table>
+                          </thead>
+                          <tbody>
+                            {DAY_NAMES.map((day) => (
+                              <tr key={day}>
+                                <td className="fw-semibold small">{day}</td>
+                                <td className="small">{renderDayActivities((w.activities || {})[day])}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </Table>
+                      </div>
 
                       <div className="text-muted small mb-2 mt-2">
                         RPPH harian (menjabarkan RPPM secara detail):

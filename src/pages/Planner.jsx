@@ -296,45 +296,47 @@ export default function Planner() {
             <Modal.Title className="fs-6">Kelola Tahun Ajaran & Semester</Modal.Title>
           </Modal.Header>
           <Modal.Body>
-            <Table size="sm" bordered className="mb-3">
-              <thead className="table-light">
-                <tr>
-                  <th>Semester</th>
-                  <th>Rentang</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {semesters.map((s) => (
-                  <tr key={s.id}>
-                    <td className="small">{semesterLabel(s)}</td>
-                    <td className="small">{fmtShort(s.start_date)} - {fmtShort(s.end_date)}</td>
-                    <td>
-                      <Button
-                        size="sm"
-                        variant="outline-danger"
-                        className="py-0 px-2"
-                        onClick={() =>
-                          setConfirm({
-                            table: 'semesters',
-                            target: s,
-                            label: semesterLabel(s),
-                            message: `Hapus ${semesterLabel(s)}? Seluruh topik pada semester ini juga akan terhapus.`,
-                          })
-                        }
-                      >
-                        Hapus
-                      </Button>
-                    </td>
-                  </tr>
-                ))}
-                {semesters.length === 0 && (
+            <div className="table-responsive mb-3">
+              <Table size="sm" bordered className="mb-0">
+                <thead className="table-light">
                   <tr>
-                    <td colSpan={3} className="small text-muted text-center">Belum ada semester.</td>
+                    <th>Semester</th>
+                    <th>Rentang</th>
+                    <th />
                   </tr>
-                )}
-              </tbody>
-            </Table>
+                </thead>
+                <tbody>
+                  {semesters.map((s) => (
+                    <tr key={s.id}>
+                      <td className="small">{semesterLabel(s)}</td>
+                      <td className="small">{fmtShort(s.start_date)} - {fmtShort(s.end_date)}</td>
+                      <td>
+                        <Button
+                          size="sm"
+                          variant="outline-danger"
+                          className="py-0 px-2"
+                          onClick={() =>
+                            setConfirm({
+                              table: 'semesters',
+                              target: s,
+                              label: semesterLabel(s),
+                              message: `Hapus ${semesterLabel(s)}? Seluruh topik pada semester ini juga akan terhapus.`,
+                            })
+                          }
+                        >
+                          Hapus
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                  {semesters.length === 0 && (
+                    <tr>
+                      <td colSpan={3} className="small text-muted text-center">Belum ada semester.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </Table>
+            </div>
             <Row className="g-2">
               <Col md={5}>
                 <Form.Group>
