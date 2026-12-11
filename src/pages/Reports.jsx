@@ -273,7 +273,7 @@ export default function Reports() {
           <Card>
             <Card.Header className="fw-semibold">
               <i className="bi bi-calendar3 me-1 text-brand" aria-hidden="true" />
-              Susunan Topik/Modul per Bulan - Satu Semester (Kepala Sekolah)
+              Susunan Topik/Modul per Bulan - Satu Semester
             </Card.Header>
             <Card.Body>
               <p className="small text-muted">

@@ -84,7 +84,7 @@ export async function apiFetch(path, { method = 'GET', body, headers = {}, retry
     let message = `Kesalahan server (${res.status})`;
     try {
       const j = await res.json();
-      message = j.message || j.msg || j.error_description || message;
+      message = j.message || j.msg || j.error_description || j.error || message;
     } catch {
       /* respons bukan JSON */
     }

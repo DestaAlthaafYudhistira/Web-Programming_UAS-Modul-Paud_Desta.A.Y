@@ -80,6 +80,7 @@ export default function App() {
                 <Route path="laporan" element={<Reports />} />
                 <Route path="perencanaan" element={<RoleGate role="kepsek"><Planner /></RoleGate>} />
                 <Route path="kelas" element={<RoleGate role="kepsek"><Classes /></RoleGate>} />
+                <Route path="kelas/:id" element={<RoleGate role="kepsek"><Classes /></RoleGate>} />
                 <Route path="guru" element={<RoleGate role="kepsek"><Teachers /></RoleGate>} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>

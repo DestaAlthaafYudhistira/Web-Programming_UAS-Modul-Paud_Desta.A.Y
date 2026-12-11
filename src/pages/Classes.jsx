@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import Accordion from 'react-bootstrap/Accordion';
 import Badge from 'react-bootstrap/Badge';
 import Button from 'react-bootstrap/Button';
 import Card from 'react-bootstrap/Card';
@@ -8,7 +7,7 @@ import Form from 'react-bootstrap/Form';
 import Modal from 'react-bootstrap/Modal';
 import Row from 'react-bootstrap/Row';
 import Table from 'react-bootstrap/Table';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { create, list, remove, update } from '../api/db';
 import { useToast } from '../context/ToastContext';
 import { ConfirmModal, Loading, PageHeader } from '../components/ui';
@@ -25,6 +24,7 @@ const emptyStudent = { full_name: '', nickname: '', birth_date: '', parent_name:
 export default function Classes() {
   const toast = useToast();
   const navigate = useNavigate();
+  const { id: classId } = useParams();
 
   const [classes, setClasses] = useState([]);
   const [students, setStudents] = useState([]);
@@ -165,6 +165,7 @@ export default function Classes() {
       await remove(confirm.table, confirm.target.id);
       toast('success', `${confirm.label} dihapus`);
       setConfirm(null);
+      if (confirm.table === 'classes') navigate('/kelas');
       await load();
     } catch (err) {
       toast('danger', `Gagal menghapus: ${err.message || err}`);
@@ -175,215 +176,277 @@ export default function Classes() {
 
   if (loading) return <Loading label="Memuat kelas & siswa..." />;
 
+  const selectedClass = classes.find((kelas) => kelas.id === classId);
+  const selectedStudents = students.filter((student) => student.class_id === classId);
+  const selectedTopics = topics.filter((topic) => topic.class_id === classId);
+  const selectedTeachers = profiles.filter(
+    (profile) => profile.role === 'guru' && profile.class_id === classId,
+  );
+  const selectedActiveTopics = selectedTopics.filter(
+    (topic) => topic.start_date <= today && today <= topic.end_date,
+  );
+
   return (
     <>
       <PageHeader
-        title="Kelas & Siswa"
-        subtitle="Kelola kelas dan siswa; buka topik, RPPM, dan RPPH tiap kelas secara detail."
+        title={selectedClass ? selectedClass.name : 'Kelas & Siswa'}
+        subtitle={
+          selectedClass
+            ? 'Detail kelas, topik pembelajaran, guru pengampu, dan daftar siswa.'
+            : 'Pilih kelas untuk melihat detail dan daftar siswanya.'
+        }
       >
-        <Button variant="primary" onClick={openNewClass}>
-          <i className="bi bi-plus-lg" aria-hidden="true" /> Kelas Baru
-        </Button>
+        {selectedClass ? (
+          <>
+            <Button variant="outline-secondary" onClick={() => navigate('/kelas')}>
+              <i className="bi bi-arrow-left me-1" aria-hidden="true" />
+              Kembali ke Kelas
+            </Button>
+            <Button variant="outline-secondary" onClick={() => openEditClass(selectedClass)}>
+              Ubah Kelas
+            </Button>
+            <Button variant="primary" onClick={() => openNewStudent(selectedClass.id)}>
+              <i className="bi bi-person-plus me-1" aria-hidden="true" />
+              Tambah Siswa
+            </Button>
+            <Button
+              variant="outline-danger"
+              onClick={() =>
+                setConfirm({
+                  table: 'classes',
+                  target: selectedClass,
+                  label: `Kelas ${selectedClass.name}`,
+                  message: `Hapus kelas ${selectedClass.name}? Topik, RPPM, RPPH, siswa, dan catatan anekdot pada kelas ini juga akan terhapus.`,
+                })
+              }
+            >
+              Hapus Kelas
+            </Button>
+          </>
+        ) : (
+          <Button variant="primary" onClick={openNewClass}>
+            <i className="bi bi-plus-lg" aria-hidden="true" /> Kelas Baru
+          </Button>
+        )}
       </PageHeader>
 
-      <Row className="g-3">
-        {classes.map((c) => {
-          const classStudents = students.filter((s) => s.class_id === c.id);
-          const classTopics = topics.filter((t) => t.class_id === c.id);
-          const classTeachers = profiles.filter(
-            (profile) => profile.role === 'guru' && profile.class_id === c.id,
-          );
-          const activeTopics = classTopics.filter(
-            (t) => t.start_date <= today && today <= t.end_date,
-          );
-          return (
-            <Col md={6} key={c.id}>
+      {selectedClass ? (
+        <>
+          <Row className="g-3 mb-3">
+            <Col lg={4}>
               <Card className="h-100">
-                <Card.Header className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                  <span className="fw-semibold">
-                    {c.name} <Badge bg="secondary">{c.code}</Badge>
-                  </span>
-                  <span className="small text-muted">{c.age_group || '-'}</span>
-                </Card.Header>
+                <Card.Header className="fw-semibold">Informasi Kelas</Card.Header>
                 <Card.Body>
-                  <div className="d-flex flex-wrap gap-2 mb-2">
-                    <Badge bg="light" text="dark">{classStudents.length} siswa</Badge>
-                    <Badge bg="light" text="dark">{classTopics.length} topik</Badge>
-                    {activeTopics.length > 0 && (
-                      <Badge bg="success">{activeTopics.length} topik berjalan</Badge>
-                    )}
+                  <div className="mb-3">
+                    <div className="small text-muted">Nama kelas</div>
+                    <div className="fw-semibold">{selectedClass.name}</div>
                   </div>
-
-                  <div className="d-flex flex-wrap gap-2 mb-3">
-                    <Button size="sm" variant="outline-secondary" onClick={() => openEditClass(c)}>
-                      Ubah Kelas
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="outline-danger"
-                      onClick={() =>
-                        setConfirm({
-                          table: 'classes',
-                          target: c,
-                          label: `Kelas ${c.name}`,
-                          message: `Hapus kelas ${c.name}? Topik, RPPM, RPPH, siswa, dan catatan anekdot pada kelas ini juga akan terhapus.`,
-                        })
-                      }
-                    >
-                      Hapus
-                    </Button>
+                  <div className="mb-3">
+                    <div className="small text-muted">Kode</div>
+                    <div>{selectedClass.code || '-'}</div>
                   </div>
-
-                  <Accordion flush>
-                    <Accordion.Item eventKey="0">
-                      <Accordion.Header>
-                        Detail kelas, guru & topik ({activeTopics.length} berjalan)
-                      </Accordion.Header>
-                      <Accordion.Body className="px-0">
-                        <Row className="g-2 small mb-3">
-                          <Col sm={6}>
-                            <span className="text-muted">Nama kelas</span>
-                            <div className="fw-semibold">{c.name}</div>
-                          </Col>
-                          <Col sm={6}>
-                            <span className="text-muted">Rentang usia</span>
-                            <div className="fw-semibold">{c.age_group || '-'}</div>
-                          </Col>
-                          <Col xs={12}>
-                            <span className="text-muted">Keterangan</span>
-                            <div>{c.description || '-'}</div>
-                          </Col>
-                        </Row>
-
-                        <div className="small text-muted mb-1">Guru pengampu</div>
-                        {classTeachers.length ? (
-                          <div className="d-flex flex-wrap gap-2 mb-3">
-                            {classTeachers.map((teacher) => (
-                              <Badge
-                                key={teacher.id}
-                                bg={teacher.is_active === false ? 'secondary' : 'info'}
-                                text="dark"
-                              >
-                                <i className="bi bi-person-badge me-1" aria-hidden="true" />
-                                {teacher.full_name}
-                                {teacher.is_active === false ? ' (nonaktif)' : ''}
-                              </Badge>
-                            ))}
-                          </div>
-                        ) : (
-                          <div className="small mb-3">Belum ada guru yang ditugaskan.</div>
-                        )}
-
-                        <div className="small text-muted mb-1">Topik pembelajaran</div>
-                        {classTopics.length ? (
-                          <div className="d-grid gap-2">
-                            {classTopics.map((topic) => {
-                              const isActive = topic.start_date <= today && today <= topic.end_date;
-                              const isUpcoming = today < topic.start_date;
-                              return (
-                                <div
-                                  key={topic.id}
-                                  className="border rounded-3 p-2 d-flex flex-wrap justify-content-between align-items-center gap-2"
-                                >
-                                  <div className="w-min-0">
-                                    <div className="fw-semibold small">{topic.title}</div>
-                                    <div className="text-muted small">
-                                      {fmtShort(topic.start_date)} - {fmtShort(topic.end_date)}
-                                    </div>
-                                  </div>
-                                  <div className="d-flex align-items-center gap-2">
-                                    <Badge bg={isActive ? 'success' : isUpcoming ? 'info' : 'secondary'}>
-                                      {isActive ? 'Berjalan' : isUpcoming ? 'Akan datang' : 'Selesai'}
-                                    </Badge>
-                                    <Button
-                                      size="sm"
-                                      variant="outline-primary"
-                                      onClick={() => navigate(`/topik/${topic.id}`)}
-                                    >
-                                      Detail RPPM/RPPH
-                                    </Button>
-                                  </div>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <div className="small text-muted">Belum ada topik di kelas ini.</div>
-                        )}
-                      </Accordion.Body>
-                    </Accordion.Item>
-                    <Accordion.Item eventKey="1">
-                      <Accordion.Header>
-                        Daftar siswa ({classStudents.length})
-                      </Accordion.Header>
-                      <Accordion.Body className="px-0">
-                        <Table size="sm" bordered className="mb-2">
-                          <thead className="table-light">
-                            <tr>
-                              <th>Nama</th>
-                              <th>Panggilan</th>
-                              <th>Lahir</th>
-                              <th>Orang tua</th>
-                              <th />
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {classStudents.map((s) => (
-                              <tr key={s.id}>
-                                <td className="small">{s.full_name}</td>
-                                <td className="small">{s.nickname || '-'}</td>
-                                <td className="small">{s.birth_date ? fmtShort(s.birth_date) : '-'}</td>
-                                <td className="small">{s.parent_name || '-'}</td>
-                                <td className="text-nowrap">
-                                  <Button size="sm" variant="outline-secondary" className="py-0 px-2 me-1" onClick={() => openEditStudent(s)}>
-                                    Ubah
-                                  </Button>
-                                  <Button
-                                    size="sm"
-                                    variant="outline-danger"
-                                    className="py-0 px-2"
-                                    onClick={() =>
-                                      setConfirm({
-                                        table: 'students',
-                                        target: s,
-                                        label: `Siswa ${s.full_name}`,
-                                        message: `Hapus siswa ${s.full_name}? Catatan anekdot milik siswa ini juga akan terhapus.`,
-                                      })
-                                    }
-                                  >
-                                    Hapus
-                                  </Button>
-                                </td>
-                              </tr>
-                            ))}
-                            {classStudents.length === 0 && (
-                              <tr>
-                                <td colSpan={5} className="small text-muted text-center">
-                                  Belum ada siswa di kelas ini.
-                                </td>
-                              </tr>
-                            )}
-                          </tbody>
-                        </Table>
-                        <Button size="sm" variant="outline-primary" onClick={() => openNewStudent(c.id)}>
-                          <i className="bi bi-person-plus" aria-hidden="true" /> Tambah Siswa
-                        </Button>
-                      </Accordion.Body>
-                    </Accordion.Item>
-                  </Accordion>
+                  <div className="mb-3">
+                    <div className="small text-muted">Rentang usia</div>
+                    <div>{selectedClass.age_group || '-'}</div>
+                  </div>
+                  <div>
+                    <div className="small text-muted">Keterangan</div>
+                    <div>{selectedClass.description || '-'}</div>
+                  </div>
                 </Card.Body>
               </Card>
             </Col>
-          );
-        })}
-        {classes.length === 0 && (
-          <Col>
-            <Card className="card-body text-center text-muted py-5">
-              Belum ada kelas. Tambahkan kelas baru (mis. Kelompok Bermain A dan B).
-            </Card>
-          </Col>
-        )}
-      </Row>
+            <Col lg={8}>
+              <Card className="h-100">
+                <Card.Header className="fw-semibold">Topik Pembelajaran</Card.Header>
+                <Card.Body>
+                  {selectedTopics.length ? (
+                    <div className="d-grid gap-2">
+                      {selectedTopics.map((topic) => {
+                        const isActive = topic.start_date <= today && today <= topic.end_date;
+                        const isUpcoming = today < topic.start_date;
+                        return (
+                          <div
+                            key={topic.id}
+                            className="border rounded-3 p-2 d-flex flex-wrap justify-content-between align-items-center gap-2"
+                          >
+                            <div>
+                              <div className="fw-semibold">{topic.title}</div>
+                              <div className="text-muted small">
+                                {fmtShort(topic.start_date)} - {fmtShort(topic.end_date)}
+                              </div>
+                            </div>
+                            <div className="d-flex align-items-center gap-2">
+                              <Badge bg={isActive ? 'success' : isUpcoming ? 'info' : 'secondary'}>
+                                {isActive ? 'Berjalan' : isUpcoming ? 'Akan datang' : 'Selesai'}
+                              </Badge>
+                              <Button
+                                size="sm"
+                                variant="outline-primary"
+                                onClick={() => navigate(`/topik/${topic.id}`)}
+                              >
+                                Detail RPPM/RPPH
+                              </Button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="small text-muted">Belum ada topik di kelas ini.</div>
+                  )}
+                </Card.Body>
+              </Card>
+            </Col>
+            <Col xs={12}>
+              <Card>
+                <Card.Header className="fw-semibold">Guru Pengampu</Card.Header>
+                <Card.Body>
+                  {selectedTeachers.length ? (
+                    <div className="d-flex flex-wrap gap-2">
+                      {selectedTeachers.map((teacher) => (
+                        <Badge
+                          key={teacher.id}
+                          bg={teacher.is_active === false ? 'secondary' : 'info'}
+                          text="dark"
+                        >
+                          <i className="bi bi-person-badge me-1" aria-hidden="true" />
+                          {teacher.full_name}
+                          {teacher.is_active === false ? ' (nonaktif)' : ''}
+                        </Badge>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="small text-muted">Belum ada guru yang ditugaskan.</div>
+                  )}
+                </Card.Body>
+              </Card>
+            </Col>
+          </Row>
+
+          <Card>
+            <Card.Header className="fw-semibold">
+              Daftar Siswa ({selectedStudents.length})
+            </Card.Header>
+            <Card.Body>
+              <Table responsive size="sm" bordered className="mb-2">
+                <thead className="table-light">
+                  <tr>
+                    <th>Nama</th>
+                    <th>Panggilan</th>
+                    <th>Lahir</th>
+                    <th>Orang tua</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {selectedStudents.map((student) => (
+                    <tr key={student.id}>
+                      <td className="small">{student.full_name}</td>
+                      <td className="small">{student.nickname || '-'}</td>
+                      <td className="small">
+                        {student.birth_date ? fmtShort(student.birth_date) : '-'}
+                      </td>
+                      <td className="small">{student.parent_name || '-'}</td>
+                      <td className="text-nowrap">
+                        <Button
+                          size="sm"
+                          variant="outline-secondary"
+                          className="py-0 px-2 me-1"
+                          onClick={() => openEditStudent(student)}
+                        >
+                          Ubah
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline-danger"
+                          className="py-0 px-2"
+                          onClick={() =>
+                            setConfirm({
+                              table: 'students',
+                              target: student,
+                              label: `Siswa ${student.full_name}`,
+                              message: `Hapus siswa ${student.full_name}? Catatan anekdot milik siswa ini juga akan terhapus.`,
+                            })
+                          }
+                        >
+                          Hapus
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                  {selectedStudents.length === 0 && (
+                    <tr>
+                      <td colSpan={5} className="small text-muted text-center">
+                        Belum ada siswa di kelas ini.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </Table>
+            </Card.Body>
+          </Card>
+        </>
+      ) : classId ? (
+        <Card className="card-body text-center text-muted py-5">
+          Kelas tidak ditemukan.
+        </Card>
+      ) : (
+        <Row className="g-3">
+          {classes.map((kelas) => {
+            const classStudents = students.filter((student) => student.class_id === kelas.id);
+            const classTopics = topics.filter((topic) => topic.class_id === kelas.id);
+            const activeCount = classTopics.filter(
+              (topic) => topic.start_date <= today && today <= topic.end_date,
+            ).length;
+            const classTeachers = profiles.filter(
+              (profile) => profile.role === 'guru' && profile.class_id === kelas.id,
+            );
+            return (
+              <Col md={6} key={kelas.id}>
+                <Card
+                  className="h-100"
+                  role="link"
+                  tabIndex={0}
+                  aria-label={`Buka detail ${kelas.name}`}
+                  style={{ cursor: 'pointer' }}
+                  onClick={() => navigate(`/kelas/${kelas.id}`)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' || event.key === ' ') {
+                      event.preventDefault();
+                      navigate(`/kelas/${kelas.id}`);
+                    }
+                  }}
+                >
+                  <Card.Body>
+                    <Card.Title className="mb-3">{kelas.name}</Card.Title>
+                    <div className="d-flex flex-wrap gap-2 mb-3">
+                      <Badge bg="light" text="dark">{classStudents.length} siswa</Badge>
+                      <Badge bg="light" text="dark">{classTopics.length} topik</Badge>
+                      <Badge bg={activeCount ? 'success' : 'secondary'}>
+                        {activeCount} topik berjalan
+                      </Badge>
+                    </div>
+                    <div className="small text-muted">Guru pengampu</div>
+                    <div className="fw-semibold">
+                      {classTeachers.length
+                        ? classTeachers.map((teacher) => teacher.full_name).join(', ')
+                        : 'Belum ditugaskan'}
+                    </div>
+                  </Card.Body>
+                </Card>
+              </Col>
+            );
+          })}
+          {classes.length === 0 && (
+            <Col>
+              <Card className="card-body text-center text-muted py-5">
+                Belum ada kelas. Tambahkan kelas baru (mis. Kelompok Bermain A dan B).
+              </Card>
+            </Col>
+          )}
+        </Row>
+      )}
 
       {/* Modal kelas */}
       <Modal show={showClassModal} onHide={() => setShowClassModal(false)} centered>
