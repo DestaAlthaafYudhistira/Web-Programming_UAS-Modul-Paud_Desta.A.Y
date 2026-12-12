@@ -11,7 +11,7 @@ export const SUPABASE_URL = (import.meta.env.VITE_SUPABASE_URL || '')
 
 export const SUPABASE_ANON_KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY || '').trim();
 
-export const SCHOOL_NAME = (import.meta.env.VITE_SCHOOL_NAME || 'Pos PAUD Lily').trim();
+export const SCHOOL_NAME = (import.meta.env.VITE_SCHOOL_NAME || 'Pos Paud Lily').trim();
 
 // Email yang otomatis mendapat peran kepala sekolah saat login pertama kali.
 export const KEPSEK_EMAILS = (import.meta.env.VITE_KEPSEK_EMAILS || 'kepsek@paudlily.id')
